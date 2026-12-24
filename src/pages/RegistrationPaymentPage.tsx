@@ -491,17 +491,43 @@ export function RegistrationPaymentPage() {
               </div>
             </section>
 
-            <button
-              type="button"
-              onClick={() => navigate('/track-loan', { replace: true })}
-              className="w-full py-3.5 rounded-2xl bg-white border border-emerald-200 text-[#047857] font-bold text-sm shadow-xs cursor-pointer"
-            >
-              Track Loan Status
-            </button>
+            {/* Security Notice Box (Screenshot 2 exact message) */}
+            <section className="rounded-[22px] bg-gradient-to-br from-[#FFF8E8] to-[#FFEFD0] border border-[#F3C56F] border-l-[5px] border-l-[#D97706] shadow-[0_10px_24px_-10px_rgba(180,83,9,0.22)] p-4.5 text-[#5B3A00] animate-rise space-y-2.5">
+              <div className="flex items-center gap-2">
+                <span className="text-lg leading-none">⚠️</span>
+                <h2 className="text-[14px] font-extrabold text-[#9A5B00]">
+                  Security Notice – Beware of Scammers!
+                </h2>
+              </div>
+
+              <div className="space-y-2 text-[12.5px] leading-relaxed">
+                <p>
+                  Registration fee jama hone ke baad hamara representative khud aap se rabta karega aur aapko call karega.
+                </p>
+                <p>
+                  Aap ne kisi bhi shakhs se khud rabta nahi karna, na hi TikTok, Facebook, Instagram ya kisi bhi doosre platform se number le kar call ya message karna hai. Hum in platforms par available nahi hain.
+                </p>
+                <p>
+                  Loan ka status ya details maloom karne ke liye sirf Official App ke{' '}
+                  <b className="text-[#78350F]">Contact Us</b> option ka istemal karein.
+                </p>
+                <div className="rounded-xl bg-amber-500/10 border border-amber-400/40 px-3 py-2 flex items-start gap-2 text-[#78350F]">
+                  <span className="shrink-0 leading-snug">⚠️</span>
+                  <p className="text-[12px] font-medium leading-snug">
+                    Kisi ghair-mutaliqa shakhs se rabta ya financial transaction ki surat mein hone wale fraud ke zimmedar hum nahi honge.
+                  </p>
+                </div>
+              </div>
+
+              <p className="pt-2 border-t border-[#F0CF85] text-center text-[12.5px] font-extrabold text-[#9A5B00]">
+                Stay Alert &amp; Beware of Scammers!
+              </p>
+            </section>
+
             <button
               type="button"
               onClick={() => navigate('/dashboard', { replace: true })}
-              className="w-full py-3.5 rounded-2xl bg-gradient-to-br from-[#10b981] to-[#047857] text-white font-bold text-sm shadow-md cursor-pointer"
+              className="w-full py-3.5 rounded-2xl bg-white/95 border border-[#D1FAE5] text-[#047857] font-extrabold text-sm shadow-sm cursor-pointer"
             >
               Back to Home
             </button>

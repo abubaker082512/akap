@@ -1,85 +1,115 @@
-import { useMemo, useState } from 'react';
+import { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
+import { ArrowLeft } from 'lucide-react';
 import { MobileShell } from '../components/MobileShell';
-import { PageHeader } from '../components/PageHeader';
-import {
-  formatPeriodLabel,
-  getLoanPeriodMonths,
-  getMonthlyInstallment,
-} from '../lib/loanMath';
-import { formatPKR } from '../lib/utils';
+import { formatNumber } from '../lib/utils';
+
+const AMOUNTS = [50000, 100000, 200000, 500000, 1000000, 1500000, 2000000, 3000000, 5000000];
+const PERIODS = [6, 12, 24, 36, 48, 60, 84, 120, 180, 240];
 
 export function CalculatorPage() {
   const navigate = useNavigate();
-  const [amount, setAmount] = useState(500_000);
+  const [selectedAmount, setSelectedAmount] = useState<number | null>(100000);
+  const [selectedPeriod, setSelectedPeriod] = useState<number | null>(12);
 
-  const months = useMemo(() => getLoanPeriodMonths(amount), [amount]);
-  const monthly = useMemo(() => getMonthlyInstallment(amount), [amount]);
+  const emi =
+    selectedAmount && selectedPeriod ? Math.round(selectedAmount / selectedPeriod) : 0;
 
   return (
-    <MobileShell>
-      <PageHeader title="Loan Calculator" subtitle="0% interest-free installment plan" backTo="/dashboard" />
-      <div className="flex-1 overflow-y-auto app-scroll p-4 space-y-4">
-        <div className="rounded-3xl bg-gradient-to-br from-[#0B7A3B] to-[#17A856] text-white p-5 shadow-md text-center">
-          <p className="text-xs text-emerald-100 font-medium">Estimated Monthly Installment</p>
-          <p className="mt-1 text-3xl font-extrabold tracking-tight">{formatPKR(monthly)}</p>
-          <div className="mt-4 pt-3 border-t border-white/20 flex justify-around text-xs">
-            <div>
-              <p className="text-emerald-100">Tenure</p>
-              <p className="font-bold">{formatPeriodLabel(months)}</p>
-            </div>
-            <div>
-              <p className="text-emerald-100">Markup</p>
-              <p className="font-bold">0% Free</p>
-            </div>
+    <MobileShell bg="bg-[#F5F5F5]">
+      {/* Rounded Green Gradient Header matching loan_calculator_screen.dart */}
+      <header className="bg-gradient-to-r from-[#0B7A3B] to-[#119C52] rounded-b-[20px] px-4 pt-3 pb-5 pt-safe text-white shrink-0">
+        <div className="flex items-center gap-2">
+          <button
+            type="button"
+            onClick={() => navigate(-1)}
+            className="w-8 h-8 rounded-full flex items-center justify-center hover:bg-white/15 cursor-pointer"
+            aria-label="Back"
+          >
+            <ArrowLeft className="w-5 h-5" />
+          </button>
+          <div>
+            <h1 className="text-[16px] font-bold leading-tight">Loan Calculator</h1>
+            <p className="text-[11px] text-white/75">Interest-Free Installment Calculator</p>
+          </div>
+        </div>
+      </header>
+
+      <div className="flex-1 overflow-y-auto app-scroll p-3 pb-10 space-y-3.5">
+        <div className="bg-white rounded-2xl p-3">
+          <h2 className="text-[13px] font-bold text-gray-900 mb-2">Select Loan Amount</h2>
+          <div className="flex flex-wrap gap-1.5">
+            {AMOUNTS.map((amt) => {
+              const sel = selectedAmount === amt;
+              return (
+                <button
+                  key={amt}
+                  type="button"
+                  onClick={() => setSelectedAmount(amt)}
+                  className={`px-2.5 py-1.5 rounded-lg text-[11px] font-semibold border cursor-pointer ${
+                    sel
+                      ? 'bg-[#E8F5EC] border-[#0B7A3B] text-[#0B7A3B]'
+                      : 'bg-white border-gray-300 text-gray-900'
+                  }`}
+                >
+                  {formatNumber(amt)}
+                </button>
+              );
+            })}
           </div>
         </div>
 
-        <div className="bg-white rounded-2xl p-4 border border-gray-100 shadow-xs space-y-4">
-          <div className="flex justify-between items-center">
-            <span className="text-xs font-bold text-gray-700">Loan Amount</span>
-            <span className="text-sm font-extrabold text-[#0B7A3B]">{formatPKR(amount)}</span>
+        <div className="bg-white rounded-2xl p-3">
+          <h2 className="text-[13px] font-bold text-gray-900 mb-2">Select Period (Months)</h2>
+          <div className="flex flex-wrap gap-1.5">
+            {PERIODS.map((p) => {
+              const sel = selectedPeriod === p;
+              return (
+                <button
+                  key={p}
+                  type="button"
+                  onClick={() => setSelectedPeriod(p)}
+                  className={`px-2.5 py-1.5 rounded-lg text-[11px] font-semibold border cursor-pointer ${
+                    sel
+                      ? 'bg-[#E8F5EC] border-[#0B7A3B] text-[#0B7A3B]'
+                      : 'bg-white border-gray-300 text-gray-900'
+                  }`}
+                >
+                  {p}
+                </button>
+              );
+            })}
           </div>
-          <input
-            type="range"
-            min={50_000}
-            max={10_000_000}
-            step={50_000}
-            value={amount}
-            onChange={(e) => setAmount(Number(e.target.value))}
-            className="w-full accent-[#0B7A3B]"
-          />
-          <div className="flex justify-between text-[10px] text-gray-400 font-semibold">
-            <span>PKR 50K</span>
-            <span>PKR 50L</span>
-            <span>PKR 1 Cr</span>
-          </div>
+        </div>
 
-          <div className="grid grid-cols-3 gap-2 pt-2">
-            {[100_000, 500_000, 1_000_000, 2_000_000, 3_000_000, 10_000_000].map((preset) => (
-              <button
-                key={preset}
-                type="button"
-                onClick={() => setAmount(preset)}
-                className={`py-2 rounded-xl text-[11px] font-bold border transition cursor-pointer ${
-                  amount === preset
-                    ? 'bg-[#0B7A3B] text-white border-[#0B7A3B]'
-                    : 'bg-gray-50 text-gray-700 border-gray-200 hover:border-[#0B7A3B]'
-                }`}
-              >
-                {preset >= 10_000_000 ? '1 Crore' : `${preset / 100_000} Lakh`}
-              </button>
+        <div className="bg-white rounded-2xl p-3">
+          <h2 className="text-[13px] font-bold text-gray-900 mb-2">Calculation Result</h2>
+          <div className="grid grid-cols-2 gap-2">
+            {[
+              { label: 'Loan Amount', value: `Rs ${formatNumber(selectedAmount || 0)}` },
+              { label: 'Period', value: `${selectedPeriod || 0} months` },
+              { label: 'Interest Rate', value: '0%' },
+              { label: 'Total Payable', value: `Rs ${formatNumber(selectedAmount || 0)}` },
+            ].map((item) => (
+              <div key={item.label} className="bg-gray-100 rounded-[10px] p-2">
+                <p className="text-[10px] text-gray-500">{item.label}</p>
+                <p className="text-[11px] font-bold text-gray-900 mt-0.5">{item.value}</p>
+              </div>
             ))}
           </div>
         </div>
 
-        <button
-          type="button"
-          onClick={() => navigate('/apply-loan')}
-          className="w-full py-3.5 rounded-xl bg-[#0B7A3B] text-white font-bold text-sm shadow-md cursor-pointer"
-        >
-          Apply for {formatPKR(amount)}
-        </button>
+        <div className="rounded-[14px] bg-gradient-to-r from-[#0B7A3B] to-[#119C52] p-4 text-center text-white">
+          <p className="text-[12px] text-white/80">Monthly Installment</p>
+          <p className="text-[26px] font-extrabold mt-0.5">Rs {formatNumber(emi)}</p>
+          <p className="text-[10px] text-white/70 mt-0.5">100% Interest-Free · 0% Markup</p>
+        </div>
+
+        <p className="pt-2 text-center text-[10px] text-gray-400">
+          SECP Licensed | Registration No. 3048949
+          <br />
+          Akhuwat — Interest Free Microfinance
+        </p>
       </div>
     </MobileShell>
   );

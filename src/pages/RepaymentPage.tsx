@@ -1,13 +1,12 @@
 import { useEffect, useMemo, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { collection, onSnapshot, query, where } from 'firebase/firestore';
-import { CalendarClock, CreditCard, Loader2, CheckCircle2, Clock } from 'lucide-react';
+import { ArrowLeft, CalendarClock, CheckCircle2, Clock, Loader2 } from 'lucide-react';
 import { db } from '../firebase';
 import { useAuth } from '../context/AuthContext';
 import { MobileShell } from '../components/MobileShell';
-import { PageHeader } from '../components/PageHeader';
 import { getLoanPeriodMonths, getMonthlyInstallment } from '../lib/loanMath';
-import { formatPKR, parseNumeric, toMillis } from '../lib/utils';
+import { formatNumber, parseNumeric, toMillis } from '../lib/utils';
 import type { InstallmentItem, LoanApplication } from '../types';
 
 function generateInstallments(amount: number, startMs: number): InstallmentItem[] {
@@ -15,15 +14,11 @@ function generateInstallments(amount: number, startMs: number): InstallmentItem[
   const monthly = getMonthlyInstallment(amount);
   const baseDate = startMs > 0 ? new Date(startMs) : new Date();
   return Array.from({ length: months }, (_, i) => {
-    const due = new Date(baseDate.getFullYear(), baseDate.getMonth() + i + 1, baseDate.getDate());
+    const due = new Date(baseDate.getFullYear(), baseDate.getMonth() + i + 2, 1);
     return {
       number: i + 1,
       month: i + 1,
-      dueDate: due.toLocaleDateString('en-PK', {
-        day: '2-digit',
-        month: 'short',
-        year: 'numeric',
-      }),
+      dueDate: `1st ${due.toLocaleDateString('en-US', { month: 'long', year: 'numeric' })}`,
       amount: monthly,
       status: 'Due',
     };
@@ -33,6 +28,7 @@ function generateInstallments(amount: number, startMs: number): InstallmentItem[
 export function RepaymentPage() {
   const { user } = useAuth();
   const navigate = useNavigate();
+  const [fullPayment, setFullPayment] = useState(false);
   const [loansA, setLoansA] = useState<LoanApplication[]>([]);
   const [loansB, setLoansB] = useState<LoanApplication[]>([]);
   const [loading, setLoading] = useState(true);
@@ -70,15 +66,15 @@ export function RepaymentPage() {
     return (
       list.find((l) => {
         const s = (l.status || '').toLowerCase();
-        return s === 'approved' || s === 'disbursed' || s === 'distributed';
-      }) || list[0] || null
+        return s === 'disbursed' || s === 'distributed';
+      }) ||
+      list.find((l) => (l.status || '').toLowerCase() === 'approved') ||
+      list[0] ||
+      null
     );
   }, [loansA, loansB]);
 
   const amount = parseNumeric(activeLoan?.loanAmount);
-  const periodMonths = getLoanPeriodMonths(amount);
-  const monthly = parseNumeric(activeLoan?.monthlyInstallment) || getMonthlyInstallment(amount);
-
   const installments: InstallmentItem[] = useMemo(() => {
     if (!activeLoan) return [];
     if (Array.isArray(activeLoan.installments) && activeLoan.installments.length > 0) {
@@ -91,80 +87,120 @@ export function RepaymentPage() {
     return generateInstallments(amount, start);
   }, [activeLoan, amount]);
 
-  const visibleInstallments = installments.slice(0, 60);
+  const monthlyInstallment =
+    parseNumeric(installments[0]?.amount ?? activeLoan?.monthlyInstallment) ||
+    getMonthlyInstallment(amount);
+  const totalLoan = installments.reduce((sum, i) => sum + parseNumeric(i.amount ?? monthlyInstallment), 0) || amount;
+  const totalRemaining =
+    installments.reduce((sum, i) => {
+      const s = String(i.status || 'Due').toLowerCase();
+      return s === 'paid' || s === 'approved' || s === 'verified'
+        ? sum
+        : sum + parseNumeric(i.amount ?? monthlyInstallment);
+    }, 0) || totalLoan;
+  const payAmount = fullPayment ? totalRemaining : monthlyInstallment;
 
   return (
-    <MobileShell>
-      <PageHeader title="Repayment Schedule" subtitle="0% interest installment plan" backTo="/dashboard" />
-      <div className="flex-1 overflow-y-auto app-scroll p-3.5 pb-10 space-y-4">
+    <MobileShell bg="bg-[#F5F5F5]">
+      <header className="px-4 pt-3 pb-3 pt-safe flex items-center gap-2 bg-[#F5F5F5] shrink-0">
+        <button
+          type="button"
+          onClick={() => navigate(-1)}
+          className="w-8 h-8 rounded-full flex items-center justify-center hover:bg-black/5 cursor-pointer"
+        >
+          <ArrowLeft className="w-5 h-5" />
+        </button>
+        <h1 className="text-[16px] font-bold text-gray-900">Repayment</h1>
+      </header>
+
+      <div className="flex-1 overflow-y-auto app-scroll p-3.5 pb-10 space-y-3.5">
         {loading ? (
           <div className="py-16 flex justify-center">
             <Loader2 className="w-7 h-7 animate-spin text-[#0B7A3B]" />
           </div>
         ) : !activeLoan ? (
-          <div className="bg-white rounded-2xl p-8 text-center border border-gray-100 mt-4">
-            <CalendarClock className="w-11 h-11 text-gray-300 mx-auto" />
-            <h2 className="mt-3 text-sm font-bold text-gray-800">No Active Loan Yet</h2>
-            <p className="mt-1 text-xs text-gray-500">
-              Apply for an interest-free loan to view your monthly repayment schedule.
-            </p>
+          <div className="bg-white rounded-2xl p-8 text-center mt-4">
+            <CalendarClock className="w-10 h-10 text-gray-300 mx-auto" />
+            <p className="mt-3 text-sm font-bold text-gray-800">No Active Loan Yet</p>
             <button
               type="button"
               onClick={() => navigate('/apply-loan')}
-              className="mt-5 px-6 py-2.5 rounded-full bg-[#0B7A3B] text-white text-xs font-bold cursor-pointer"
+              className="mt-4 px-5 py-2.5 rounded-full bg-[#0B7A3B] text-white text-xs font-bold cursor-pointer"
             >
               Apply Now
             </button>
           </div>
         ) : (
           <>
-            <div className="rounded-3xl bg-gradient-to-br from-[#0B7A3B] to-[#17A856] text-white p-5 shadow-md">
-              <p className="text-[11px] text-emerald-100 uppercase tracking-wide font-semibold">
-                {activeLoan.loanType || 'Loan Plan'} • {(activeLoan.status || 'pending').toUpperCase()}
-              </p>
-              <p className="mt-1 text-2xl font-extrabold">{formatPKR(amount)}</p>
-              <div className="mt-4 pt-3 border-t border-white/20 grid grid-cols-2 gap-3">
+            {/* Total Remaining Card matching repayment_screen.dart */}
+            <div className="rounded-2xl bg-gradient-to-r from-[#0B7A3B] to-[#119C52] p-4 text-white">
+              <p className="text-[12px] text-white/70">Total Remaining</p>
+              <p className="text-[22px] font-bold mt-1">Rs {formatNumber(totalRemaining)}</p>
+              <div className="my-3 h-px bg-white/25" />
+              <div className="flex justify-between text-xs">
                 <div>
-                  <p className="text-[10px] text-emerald-100">Monthly Installment</p>
-                  <p className="text-sm font-extrabold">{formatPKR(monthly)}</p>
+                  <p className="text-[11px] text-white/70">Total Loan</p>
+                  <p className="text-[14px] font-bold mt-0.5">Rs {formatNumber(totalLoan)}</p>
                 </div>
-                <div>
-                  <p className="text-[10px] text-emerald-100">Tenure (0% Markup)</p>
-                  <p className="text-sm font-extrabold">{periodMonths} Months</p>
+                <div className="text-right">
+                  <p className="text-[11px] text-white/70">Installments</p>
+                  <p className="text-[14px] font-bold mt-0.5">{installments.length} Months</p>
                 </div>
               </div>
             </div>
 
-            <button
-              type="button"
-              onClick={() =>
-                navigate('/emi-pay', { state: { loanId: activeLoan.id, amount: monthly } })
-              }
-              className="w-full py-3.5 rounded-2xl bg-[#0B7A3B] text-white font-bold text-sm flex items-center justify-center gap-2 shadow-sm active:scale-[0.99] transition cursor-pointer"
-            >
-              <CreditCard className="w-4 h-4" />
-              Pay Monthly Installment
-            </button>
+            {/* Payment Type Toggle Box matching repayment_screen.dart */}
+            <div className="bg-white rounded-2xl p-4 space-y-3">
+              <p className="text-[13px] font-bold text-gray-900">Payment Type</p>
+              <div className="grid grid-cols-2 gap-2">
+                <button
+                  type="button"
+                  onClick={() => setFullPayment(false)}
+                  className={`py-2.5 rounded-xl text-xs font-bold border cursor-pointer ${
+                    !fullPayment
+                      ? 'bg-[#E8F5EC] border-[#0B7A3B] text-[#0B7A3B]'
+                      : 'bg-white border-gray-200 text-gray-700'
+                  }`}
+                >
+                  Monthly (Rs {formatNumber(monthlyInstallment)})
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setFullPayment(true)}
+                  className={`py-2.5 rounded-xl text-xs font-bold border cursor-pointer ${
+                    fullPayment
+                      ? 'bg-[#E8F5EC] border-[#0B7A3B] text-[#0B7A3B]'
+                      : 'bg-white border-gray-200 text-gray-700'
+                  }`}
+                >
+                  Full Remaining
+                </button>
+              </div>
+              <button
+                type="button"
+                onClick={() =>
+                  navigate('/emi-pay', { state: { loanId: activeLoan.id, amount: payAmount } })
+                }
+                className="w-full py-3 rounded-xl bg-[#0B7A3B] text-white text-xs font-bold cursor-pointer"
+              >
+                Pay Rs {formatNumber(payAmount)} Now
+              </button>
+            </div>
 
             <div>
-              <div className="flex items-center justify-between mb-2">
-                <h2 className="text-sm font-extrabold text-gray-900">Installments</h2>
-                <span className="text-[11px] text-gray-500">
-                  Showing {visibleInstallments.length} of {installments.length}
-                </span>
-              </div>
+              <h2 className="text-[15px] font-bold text-gray-900 mb-2.5">Installment Schedule</h2>
               <div className="space-y-2">
-                {visibleInstallments.map((item, idx) => {
-                  const st = String(item.status || 'Due').toLowerCase();
-                  const isPaid = st === 'paid' || st === 'approved' || st === 'verified';
-                  const isPending = st === 'pending' || st === 'processing';
+                {installments.slice(0, 60).map((inst, idx) => {
+                  const s = String(inst.status || 'Due').toLowerCase();
+                  const isPaid = s === 'paid' || s === 'approved' || s === 'verified';
+                  const isPending = s === 'pending' || s === 'processing';
                   return (
                     <div
                       key={idx}
-                      className="bg-white rounded-2xl p-3.5 border border-gray-100 flex items-center gap-3"
+                      className="bg-white rounded-2xl p-3.5 flex items-center gap-3"
                     >
                       <div
-                        className={`w-9 h-9 rounded-xl flex items-center justify-center text-xs font-extrabold shrink-0 ${
+                        className={`w-9 h-9 rounded-xl flex items-center justify-center text-xs font-bold shrink-0 ${
                           isPaid
                             ? 'bg-emerald-100 text-[#0B7A3B]'
                             : isPending
@@ -172,22 +208,20 @@ export function RepaymentPage() {
                             : 'bg-gray-100 text-gray-700'
                         }`}
                       >
-                        {item.number || item.month || idx + 1}
+                        {inst.number || inst.month || idx + 1}
                       </div>
                       <div className="flex-1 min-w-0">
                         <p className="text-xs font-bold text-gray-900">
-                          Installment #{item.number || item.month || idx + 1}
+                          Month {inst.number || inst.month || idx + 1}
                         </p>
-                        <p className="text-[11px] text-gray-500">
-                          Due: {item.dueDate || 'Scheduled'}
-                        </p>
+                        <p className="text-[11px] text-gray-500">{inst.dueDate || 'Scheduled'}</p>
                       </div>
                       <div className="text-right shrink-0">
-                        <p className="text-xs font-extrabold text-gray-900">
-                          {formatPKR(item.amount ?? monthly)}
+                        <p className="text-xs font-bold text-gray-900">
+                          Rs {formatNumber(inst.amount ?? monthlyInstallment)}
                         </p>
                         <span
-                          className={`inline-flex items-center gap-1 mt-0.5 text-[10px] font-bold ${
+                          className={`inline-flex items-center gap-1 text-[10px] font-bold ${
                             isPaid
                               ? 'text-emerald-700'
                               : isPending
@@ -195,11 +229,7 @@ export function RepaymentPage() {
                               : 'text-gray-500'
                           }`}
                         >
-                          {isPaid ? (
-                            <CheckCircle2 className="w-3 h-3" />
-                          ) : (
-                            <Clock className="w-3 h-3" />
-                          )}
+                          {isPaid ? <CheckCircle2 className="w-3 h-3" /> : <Clock className="w-3 h-3" />}
                           {isPaid ? 'Paid' : isPending ? 'Pending' : 'Due'}
                         </span>
                       </div>
@@ -208,6 +238,12 @@ export function RepaymentPage() {
                 })}
               </div>
             </div>
+
+            <p className="pt-2 text-center text-[10px] text-gray-400">
+              SECP Licensed | Reg No. 3048949
+              <br />
+              Akhuwat – Interest Free Microfinance
+            </p>
           </>
         )}
       </div>

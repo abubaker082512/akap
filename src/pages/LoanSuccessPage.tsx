@@ -1,54 +1,15 @@
-import { useState } from 'react';
 import { useLocation, useNavigate } from 'react-router-dom';
 import { ArrowLeft, Check, CreditCard, Home, Map, Phone } from 'lucide-react';
 import { MobileShell } from '../components/MobileShell';
-import { formatPKR } from '../lib/utils';
 
 interface SuccessState {
   loanId?: string;
-  requestedAmount?: number;
-  loanType?: string;
-  submittedAt?: string;
 }
 
 export function LoanSuccessPage() {
   const navigate = useNavigate();
   const location = useLocation();
   const state = (location.state as SuccessState | null) || {};
-  const [copied, setCopied] = useState(false);
-
-  const raw = (state.loanId || '').replace(/[^A-Za-z0-9]/g, '');
-  const suffix =
-    raw.length >= 6
-      ? raw.slice(0, 6).toUpperCase()
-      : raw.length > 0
-      ? raw.toUpperCase().padEnd(6, '0')
-      : '008472';
-  const refNumber = `AKH-2026-${suffix}`;
-
-  const submittedText = state.submittedAt
-    ? new Date(state.submittedAt).toLocaleString('en-PK', {
-        day: 'numeric',
-        month: 'short',
-        hour: '2-digit',
-        minute: '2-digit',
-      })
-    : new Date().toLocaleString('en-PK', {
-        day: 'numeric',
-        month: 'short',
-        hour: '2-digit',
-        minute: '2-digit',
-      });
-
-  const copyRef = async () => {
-    try {
-      await navigator.clipboard.writeText(refNumber);
-    } catch {
-      // ignore
-    }
-    setCopied(true);
-    window.setTimeout(() => setCopied(false), 2000);
-  };
 
   return (
     <MobileShell bg="bg-gradient-to-bl from-[#CDEEDB] via-white to-[#D6F2E3]">
@@ -96,58 +57,8 @@ export function LoanSuccessPage() {
           Your loan application has been submitted successfully. Our team will review your information and contact you within 24 hours. If eligible, you will receive a notification and a representative may contact you for verification.
         </p>
 
-        {/* Submission Details Card */}
-        <div className="w-full mt-4 bg-white/95 rounded-[24px] border border-[#C7ECD9] shadow-[0_10px_24px_rgba(4,120,85,0.12)] p-4">
-          <p className="text-[11px] font-bold tracking-[0.14em] text-[#5B6F66]">
-            SUBMISSION DETAILS
-          </p>
-          <div className="mt-2.5 flex items-center justify-between gap-2">
-            <div>
-              <p className="text-[12px] text-[#6B7F75]">Reference No.</p>
-              <p className="text-[18px] font-extrabold font-mono tracking-wider text-[#0F172A]">
-                {refNumber}
-              </p>
-            </div>
-            <button
-              type="button"
-              onClick={copyRef}
-              className="px-3.5 py-2 rounded-xl bg-[#E7F6EE] border border-[#CDEADB] text-[#0F7A3D] text-xs font-bold cursor-pointer"
-            >
-              {copied ? 'Copied ✓' : 'Copy'}
-            </button>
-          </div>
-          <div className="my-3 h-px bg-[#E5EFE9]" />
-          <div className="grid grid-cols-2 gap-3 text-xs">
-            <div>
-              <p className="text-[#6B7F75]">Submitted</p>
-              <p className="font-bold text-[#0F172A] mt-0.5">{submittedText}</p>
-            </div>
-            <div>
-              <p className="text-[#6B7F75]">Response time</p>
-              <p className="font-bold text-[#0F172A] mt-0.5">Within 24 hours</p>
-            </div>
-          </div>
-          {(state.requestedAmount || state.loanType) && (
-            <>
-              <div className="my-3 h-px bg-[#E5EFE9]" />
-              <div className="grid grid-cols-2 gap-3 text-xs">
-                <div>
-                  <p className="text-[#6B7F75]">Requested amount</p>
-                  <p className="font-bold text-[#0F172A] mt-0.5">
-                    {state.requestedAmount ? formatPKR(state.requestedAmount) : '—'}
-                  </p>
-                </div>
-                <div>
-                  <p className="text-[#6B7F75]">Loan type</p>
-                  <p className="font-bold text-[#0F172A] mt-0.5">{state.loanType || '—'}</p>
-                </div>
-              </div>
-            </>
-          )}
-        </div>
-
-        {/* Security Notice Card (exact copy from APK) */}
-        <div className="w-full mt-3.5 rounded-[20px] bg-gradient-to-br from-[#FFF8E8] to-[#FFEFD0] border border-[#F3C56F] shadow-[0_8px_20px_rgba(217,147,0,0.12)] p-4 text-[#5B3A00]">
+        {/* Security Notice Card (exact order matching loan_success_screen.dart) */}
+        <div className="w-full mt-5 rounded-[20px] bg-gradient-to-br from-[#FFF8E8] to-[#FFEFD0] border border-[#F3C56F] shadow-[0_8px_20px_rgba(217,147,0,0.12)] p-4 text-[#5B3A00]">
           <div className="flex items-center gap-2 mb-2">
             <span className="text-lg">⚠️</span>
             <h2 className="text-[14px] font-extrabold text-[#9A5B00]">

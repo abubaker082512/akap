@@ -1,43 +1,42 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { collection, doc, onSnapshot, query, where } from 'firebase/firestore';
 import {
-  ArrowDownToLine,
-  ArrowLeftRight,
+  ArrowLeft,
+  CheckCircle2,
   CreditCard,
+  Hourglass,
   Loader2,
+  PlusCircle,
   Wallet,
-  ReceiptText,
+  XCircle,
 } from 'lucide-react';
 import { db } from '../firebase';
 import { useAuth } from '../context/AuthContext';
 import { MobileShell } from '../components/MobileShell';
-import { PageHeader } from '../components/PageHeader';
-import { formatDateTime, formatPKR, parseNumeric, statusMeta, toMillis } from '../lib/utils';
+import { formatNumber, parseNumeric, toMillis } from '../lib/utils';
 import type { FirestoreTime, WalletDoc } from '../types';
 
-interface ActivityItem {
+interface WithdrawRow {
   id: string;
-  kind: 'withdraw' | 'emi';
-  title: string;
-  subtitle: string;
   amount: number;
   status: string;
-  time: FirestoreTime;
+  method: string;
+  accountNumber: string;
+  bankName: string;
+  timestamp: FirestoreTime;
 }
 
 export function WalletPage() {
   const { user } = useAuth();
   const navigate = useNavigate();
   const [wallet, setWallet] = useState<WalletDoc | null>(null);
-  const [withdraws, setWithdraws] = useState<ActivityItem[]>([]);
-  const [emis, setEmis] = useState<ActivityItem[]>([]);
+  const [withdraws, setWithdraws] = useState<WithdrawRow[]>([]);
   const [loading, setLoading] = useState(true);
 
   useEffect(() => {
     if (!user) return;
-
-    const unsubWallet = onSnapshot(
+    const u1 = onSnapshot(
       doc(db, 'wallets', user.uid),
       (snap) => {
         setWallet(snap.exists() ? (snap.data() as WalletDoc) : null);
@@ -45,52 +44,30 @@ export function WalletPage() {
       },
       () => setLoading(false)
     );
-
-    const unsubWithdraw = onSnapshot(
+    const u2 = onSnapshot(
       query(collection(db, 'withdraw_requests'), where('uid', '==', user.uid)),
       (snap) => {
-        const rows: ActivityItem[] = snap.docs.map((d) => {
-          const data = d.data();
-          const isTransfer = String(data.type || '').toLowerCase() === 'transfer';
-          return {
-            id: d.id,
-            kind: 'withdraw',
-            title: isTransfer ? 'Wallet Transfer' : 'Withdrawal Request',
-            subtitle: `${data.method || 'Bank'}${data.accountNumber ? ` • ${data.accountNumber}` : ''}`,
-            amount: parseNumeric(data.amount),
-            status: String(data.status || 'Pending'),
-            time: data.timestamp || data.createdAt,
-          };
-        });
-        setWithdraws(rows);
+        const list: WithdrawRow[] = snap.docs
+          .map((d) => {
+            const x = d.data();
+            return {
+              id: d.id,
+              amount: parseNumeric(x.amount),
+              status: String(x.status || 'Pending'),
+              method: String(x.method || 'Withdrawal'),
+              accountNumber: String(x.accountNumber || ''),
+              bankName: String(x.bankName || ''),
+              timestamp: x.timestamp || x.createdAt,
+            };
+          })
+          .sort((a, b) => toMillis(b.timestamp) - toMillis(a.timestamp));
+        setWithdraws(list);
       },
       () => {}
     );
-
-    const unsubEmi = onSnapshot(
-      query(collection(db, 'emi_requests'), where('uid', '==', user.uid)),
-      (snap) => {
-        const rows: ActivityItem[] = snap.docs.map((d) => {
-          const data = d.data();
-          return {
-            id: d.id,
-            kind: 'emi',
-            title: 'EMI Payment',
-            subtitle: `${data.method || 'Online'}${data.date ? ` • ${data.date}` : ''}`,
-            amount: parseNumeric(data.amount),
-            status: String(data.status || 'pending'),
-            time: data.createdAt || data.timestamp,
-          };
-        });
-        setEmis(rows);
-      },
-      () => {}
-    );
-
     return () => {
-      unsubWallet();
-      unsubWithdraw();
-      unsubEmi();
+      u1();
+      u2();
     };
   }, [user]);
 
@@ -98,159 +75,169 @@ export function WalletPage() {
     (wallet as (WalletDoc & { availableBalance?: number }) | null)?.availableBalance ??
       wallet?.balance
   );
-  const totalLoan = parseNumeric(wallet?.totalLoan);
-  const paidAmount = parseNumeric(wallet?.paidAmount);
+  const total = parseNumeric(wallet?.totalLoan);
   const remaining = parseNumeric(wallet?.remainingBalance);
 
-  const activity = useMemo(() => {
-    return [...withdraws, ...emis].sort((a, b) => toMillis(b.time) - toMillis(a.time));
-  }, [withdraws, emis]);
-
   return (
-    <MobileShell>
-      <PageHeader title="My Wallet" subtitle="Manage your funds & transactions" backTo="/dashboard" />
-      <div className="flex-1 overflow-y-auto app-scroll p-3.5 pb-10 space-y-4">
+    <MobileShell bg="bg-[#F5F5F5]">
+      {/* Minimal Header matching wallet_screen.dart */}
+      <header className="px-4 pt-3 pb-3 pt-safe flex items-center gap-2 bg-[#F5F5F5] shrink-0">
+        <button
+          type="button"
+          onClick={() => navigate('/dashboard')}
+          className="w-9 h-9 rounded-full flex items-center justify-center text-gray-900 hover:bg-black/5 cursor-pointer"
+          aria-label="Back"
+        >
+          <ArrowLeft className="w-5 h-5" />
+        </button>
+        <h1 className="text-[18px] font-bold text-gray-900">My Wallet</h1>
+      </header>
+
+      <div className="flex-1 overflow-y-auto app-scroll px-3.5 pb-10 space-y-5">
         {loading ? (
           <div className="py-16 flex justify-center">
             <Loader2 className="w-7 h-7 animate-spin text-[#0B7A3B]" />
           </div>
         ) : (
           <>
-            {/* Balance Card */}
-            <div className="rounded-3xl bg-gradient-to-br from-[#0B7A3B] via-[#0E8D45] to-[#17A856] text-white p-5 shadow-lg">
-              <div className="flex items-center justify-between">
-                <span className="text-xs font-medium text-emerald-100">Available Balance</span>
-                <div className="w-9 h-9 rounded-full bg-white/15 flex items-center justify-center">
-                  <Wallet className="w-4 h-4" />
-                </div>
-              </div>
-              <p className="mt-1 text-3xl font-extrabold tracking-tight">{formatPKR(available)}</p>
+            {/* MAIN BALANCE CARD */}
+            <div className="rounded-[24px] bg-gradient-to-br from-[#0B7A3B] to-[#119C52] p-5 text-white shadow-[0_8px_15px_rgba(11,122,59,0.28)]">
+              <p className="text-[12px] text-white/70 tracking-wide">Available to Withdraw</p>
+              <p className="mt-2 text-[28px] font-bold leading-none">
+                Rs {formatNumber(available)}
+              </p>
 
-              <div className="mt-4 pt-3.5 border-t border-white/20 grid grid-cols-3 gap-2 text-center">
+              <div className="mt-6 flex items-center justify-between">
                 <div>
-                  <p className="text-[10px] text-emerald-100">Total Loan</p>
-                  <p className="text-xs font-bold mt-0.5">{formatPKR(totalLoan).replace('PKR ', '')}</p>
+                  <p className="text-[10px] font-bold text-white/60 tracking-wide">TOTAL LOAN</p>
+                  <p className="text-[14px] font-bold mt-1">Rs {formatNumber(total)}</p>
                 </div>
-                <div className="border-x border-white/20">
-                  <p className="text-[10px] text-emerald-100">Paid</p>
-                  <p className="text-xs font-bold mt-0.5">{formatPKR(paidAmount).replace('PKR ', '')}</p>
-                </div>
-                <div>
-                  <p className="text-[10px] text-emerald-100">Remaining</p>
-                  <p className="text-xs font-bold mt-0.5">{formatPKR(remaining).replace('PKR ', '')}</p>
+                <div className="text-right">
+                  <p className="text-[10px] font-bold text-white/60 tracking-wide">REMAINING</p>
+                  <p className="text-[14px] font-bold mt-1">Rs {formatNumber(remaining)}</p>
                 </div>
               </div>
             </div>
 
-            {/* Action Buttons */}
-            <div className="grid grid-cols-3 gap-2.5">
-              <button
-                type="button"
-                onClick={() => navigate('/withdraw')}
-                className="bg-white rounded-2xl p-3 border border-gray-100 shadow-xs flex flex-col items-center gap-1.5 active:scale-95 transition cursor-pointer"
-              >
-                <div className="w-10 h-10 rounded-full bg-emerald-50 text-[#0B7A3B] flex items-center justify-center">
-                  <ArrowDownToLine className="w-5 h-5" />
-                </div>
-                <span className="text-[11px] font-bold text-gray-800">Withdraw</span>
-              </button>
-              <button
-                type="button"
-                onClick={() => navigate('/transfer')}
-                className="bg-white rounded-2xl p-3 border border-gray-100 shadow-xs flex flex-col items-center gap-1.5 active:scale-95 transition cursor-pointer"
-              >
-                <div className="w-10 h-10 rounded-full bg-blue-50 text-blue-600 flex items-center justify-center">
-                  <ArrowLeftRight className="w-5 h-5" />
-                </div>
-                <span className="text-[11px] font-bold text-gray-800">Transfer</span>
-              </button>
-              <button
-                type="button"
-                onClick={() => navigate('/emi-pay')}
-                className="bg-white rounded-2xl p-3 border border-gray-100 shadow-xs flex flex-col items-center gap-1.5 active:scale-95 transition cursor-pointer"
-              >
-                <div className="w-10 h-10 rounded-full bg-amber-50 text-amber-600 flex items-center justify-center">
-                  <CreditCard className="w-5 h-5" />
-                </div>
-                <span className="text-[11px] font-bold text-gray-800">Pay EMI</span>
-              </button>
-            </div>
-
-            {/* Primary CTA */}
+            {/* DYNAMIC FULL-WIDTH ACTION CARD matching wallet_screen.dart */}
             {available > 0 ? (
-              <button
-                type="button"
-                onClick={() => navigate('/withdraw')}
-                className="w-full py-3.5 rounded-2xl bg-[#0B7A3B] text-white font-bold text-sm shadow-sm active:scale-[0.99] transition cursor-pointer"
-              >
-                Withdraw Available Balance
-              </button>
+              <div className="grid grid-cols-2 gap-3">
+                <button
+                  type="button"
+                  onClick={() => navigate('/withdraw', { state: { amount: available } })}
+                  className="bg-white rounded-2xl py-4 px-3 border border-[#0B7A3B]/20 shadow-[0_4px_10px_rgba(0,0,0,0.03)] flex flex-col items-center gap-2 active:scale-[0.98] transition cursor-pointer"
+                >
+                  <Wallet className="w-7 h-7 text-[#0B7A3B]" />
+                  <span className="text-[13px] font-bold text-[#0B7A3B]">Withdraw Balance</span>
+                </button>
+                <button
+                  type="button"
+                  onClick={() => navigate('/transfer')}
+                  className="bg-white rounded-2xl py-4 px-3 border border-[#0B7A3B]/20 shadow-[0_4px_10px_rgba(0,0,0,0.03)] flex flex-col items-center gap-2 active:scale-[0.98] transition cursor-pointer"
+                >
+                  <CreditCard className="w-7 h-7 text-[#0B7A3B]" />
+                  <span className="text-[13px] font-bold text-[#0B7A3B]">Transfer Amount</span>
+                </button>
+              </div>
             ) : (
               <button
                 type="button"
                 onClick={() => navigate('/repayment')}
-                className="w-full py-3.5 rounded-2xl bg-[#CD9933] text-white font-bold text-sm shadow-sm active:scale-[0.99] transition cursor-pointer"
+                className="w-full bg-white rounded-2xl py-4 border border-[#CD9933]/25 shadow-[0_4px_10px_rgba(0,0,0,0.03)] flex flex-col items-center gap-2 active:scale-[0.98] transition cursor-pointer"
               >
-                View Repayment Schedule
+                <CreditCard className="w-7 h-7 text-[#CD9933]" />
+                <span className="text-[14px] font-bold text-[#CD9933]">
+                  Pay Monthly Installment
+                </span>
               </button>
             )}
 
-            {/* Recent Activity */}
+            {/* RECENT ACTIVITY */}
             <div>
-              <h2 className="text-sm font-extrabold text-gray-900 mb-2.5">Recent Activity</h2>
-              {activity.length === 0 ? (
-                <div className="bg-white rounded-2xl p-8 text-center border border-gray-100">
-                  <ReceiptText className="w-9 h-9 text-gray-300 mx-auto" />
-                  <p className="mt-2 text-xs font-semibold text-gray-500">No transactions yet</p>
-                  <p className="text-[11px] text-gray-400 mt-0.5">
-                    Your withdrawals, transfers, and EMI payments will appear here.
-                  </p>
-                </div>
+              <h2 className="text-[16px] font-bold text-black/85 mb-3">Recent Activity</h2>
+              {total <= 0 && withdraws.length === 0 ? (
+                <p className="py-6 text-center text-sm text-gray-400">No recent activity found</p>
               ) : (
-                <div className="space-y-2.5">
-                  {activity.map((item) => {
-                    const meta = statusMeta(item.status);
+                <div className="space-y-3">
+                  {total > 0 && (
+                    <div className="bg-white rounded-2xl p-4 shadow-[0_2px_8px_rgba(0,0,0,0.02)] flex items-center gap-3.5">
+                      <div className="w-10 h-10 rounded-full bg-green-500/10 text-green-600 flex items-center justify-center shrink-0">
+                        <PlusCircle className="w-5 h-5" />
+                      </div>
+                      <div className="flex-1 min-w-0">
+                        <p className="text-[14px] font-bold text-gray-900">Loan Disbursement</p>
+                        <p className="text-[11px] font-bold text-green-600 mt-0.5">Approved</p>
+                      </div>
+                      <span className="text-[14px] font-bold text-green-600 shrink-0">
+                        +Rs {formatNumber(total)}
+                      </span>
+                    </div>
+                  )}
+
+                  {withdraws.map((w) => {
+                    const st = w.status.toLowerCase();
+                    const isApproved = st === 'approved';
+                    const isRejected = st === 'rejected';
+                    const title = isApproved
+                      ? 'Payment Transferred'
+                      : isRejected
+                      ? 'Withdrawal Rejected'
+                      : 'Withdrawal Request';
+                    const subtitle = isApproved
+                      ? `Rs. ${formatNumber(w.amount)} transferred to ${w.method === 'Bank Transfer' ? w.bankName : w.method} account ${w.accountNumber}`
+                      : isRejected
+                      ? `Withdrawal of Rs. ${formatNumber(w.amount)} rejected`
+                      : `${w.method} account ${w.accountNumber}`;
+                    const colorClass = isApproved
+                      ? 'text-green-600 bg-green-500/10'
+                      : isRejected
+                      ? 'text-red-600 bg-red-500/10'
+                      : 'text-orange-500 bg-orange-500/10';
+                    const statusTextColor = isApproved
+                      ? 'text-green-600'
+                      : isRejected
+                      ? 'text-red-600'
+                      : 'text-orange-500';
+                    const Icon = isApproved
+                      ? CheckCircle2
+                      : isRejected
+                      ? XCircle
+                      : Hourglass;
+
                     return (
                       <div
-                        key={`${item.kind}-${item.id}`}
-                        className="bg-white rounded-2xl p-3.5 border border-gray-100 shadow-xs flex items-center gap-3"
+                        key={w.id}
+                        className="bg-white rounded-2xl p-4 shadow-[0_2px_8px_rgba(0,0,0,0.02)] flex items-center gap-3.5"
                       >
                         <div
-                          className={`w-10 h-10 rounded-xl flex items-center justify-center shrink-0 ${
-                            item.kind === 'emi'
-                              ? 'bg-sky-50 text-sky-600'
-                              : 'bg-emerald-50 text-[#0B7A3B]'
-                          }`}
+                          className={`w-10 h-10 rounded-full flex items-center justify-center shrink-0 ${colorClass}`}
                         >
-                          {item.kind === 'emi' ? (
-                            <CreditCard className="w-5 h-5" />
-                          ) : (
-                            <ArrowDownToLine className="w-5 h-5" />
-                          )}
+                          <Icon className="w-5 h-5" />
                         </div>
                         <div className="flex-1 min-w-0">
-                          <p className="text-xs font-bold text-gray-900 truncate">{item.title}</p>
-                          <p className="text-[11px] text-gray-500 truncate">{item.subtitle}</p>
-                          <p className="text-[10px] text-gray-400 mt-0.5">
-                            {formatDateTime(item.time)}
+                          <p className="text-[14px] font-bold text-gray-900 truncate">{title}</p>
+                          <p className="text-[11px] text-black/55 mt-0.5 leading-snug">
+                            {subtitle}
+                          </p>
+                          <p className={`text-[11px] font-bold mt-0.5 ${statusTextColor}`}>
+                            {w.status}
                           </p>
                         </div>
-                        <div className="text-right shrink-0">
-                          <p className="text-xs font-extrabold text-gray-900">
-                            {formatPKR(item.amount)}
-                          </p>
-                          <span
-                            className={`inline-block mt-1 px-2 py-0.5 text-[9px] font-bold rounded-full border ${meta.bg} ${meta.text} ${meta.border}`}
-                          >
-                            {meta.label}
-                          </span>
-                        </div>
+                        <span className="text-[14px] font-bold text-gray-900 shrink-0">
+                          -Rs {formatNumber(w.amount)}
+                        </span>
                       </div>
                     );
                   })}
                 </div>
               )}
             </div>
+
+            <p className="pt-4 text-center text-[10px] text-gray-400 leading-relaxed">
+              SECP Licensed | Reg No. 3048949
+              <br />
+              Akhuwat – Interest Free Microfinance
+            </p>
           </>
         )}
       </div>

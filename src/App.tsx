@@ -15,6 +15,7 @@ import { CalculatorPage } from './pages/CalculatorPage';
 import { WalletPage } from './pages/WalletPage';
 import { WithdrawPage } from './pages/WithdrawPage';
 import { TransferPage } from './pages/TransferPage';
+import { TransferSuccessPage } from './pages/TransferSuccessPage';
 import { RepaymentPage } from './pages/RepaymentPage';
 import { EmiPayPage } from './pages/EmiPayPage';
 import { ComplaintsPage } from './pages/ComplaintsPage';
@@ -121,6 +122,14 @@ export default function App() {
               element={
                 <ProtectedRoute>
                   <TransferPage />
+                </ProtectedRoute>
+              }
+            />
+            <Route
+              path="/transfer-success"
+              element={
+                <ProtectedRoute>
+                  <TransferSuccessPage />
                 </ProtectedRoute>
               }
             />
