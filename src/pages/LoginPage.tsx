@@ -6,7 +6,7 @@ import {
   sendPasswordResetEmail,
 } from 'firebase/auth';
 import { doc, serverTimestamp, setDoc } from 'firebase/firestore';
-import { Eye, EyeOff, Lock, Mail } from 'lucide-react';
+import { Eye, EyeOff, Loader2, Lock, LogIn, Mail } from 'lucide-react';
 import { auth, db, googleProvider } from '../firebase';
 import { MobileShell } from '../components/MobileShell';
 import { useToast } from '../components/Toast';
@@ -81,97 +81,127 @@ export function LoginPage() {
   };
 
   return (
-    <MobileShell bg="bg-white">
-      <div className="bg-gradient-to-br from-[#0B7A3B] to-[#139C4D] px-6 pt-12 pb-10 text-white rounded-b-[32px] shadow-md">
-        <div className="w-16 h-16 rounded-2xl bg-white p-2 shadow-lg flex items-center justify-center">
-          <img src="/logo.png" alt="Akhuwat" className="w-full h-full object-contain" />
-        </div>
-        <h1 className="mt-5 text-2xl font-extrabold leading-tight">Welcome Back</h1>
-        <p className="text-xs text-emerald-100 mt-1">
-          Sign in to manage your interest-free Akhuwat loan
-        </p>
-      </div>
-
-      <div className="flex-1 px-6 pt-7 pb-8 flex flex-col">
-        <form onSubmit={handleLogin} className="space-y-4">
-          <div>
-            <label className="block text-xs font-semibold text-gray-700 mb-1.5">Email Address</label>
-            <div className="relative">
-              <Mail className="w-4 h-4 text-gray-400 absolute left-3.5 top-1/2 -translate-y-1/2" />
-              <input
-                type="email"
-                value={email}
-                onChange={(e) => setEmail(e.target.value)}
-                placeholder="you@example.com"
-                autoComplete="email"
-                className="w-full pl-10 pr-4 py-3 rounded-xl bg-gray-50 border border-gray-200 text-sm focus:outline-none focus:ring-2 focus:ring-[#0B7A3B]/30 focus:border-[#0B7A3B]"
-              />
-            </div>
+    <MobileShell bg="bg-gradient-to-b from-[#0B7A3B] to-[#119C52]">
+      <div className="flex-1 flex flex-col min-h-full relative">
+        {/* Top Green Header with Logo */}
+        <div className="pt-10 pb-7 flex flex-col items-center justify-center shrink-0 pt-safe">
+          <div className="w-24 h-24 rounded-3xl bg-white p-2.5 shadow-lg flex items-center justify-center">
+            <img src="/logo.png" alt="Akhuwat" className="w-full h-full object-contain" />
           </div>
-
-          <div>
-            <label className="block text-xs font-semibold text-gray-700 mb-1.5">Password</label>
-            <div className="relative">
-              <Lock className="w-4 h-4 text-gray-400 absolute left-3.5 top-1/2 -translate-y-1/2" />
-              <input
-                type={obscure ? 'password' : 'text'}
-                value={password}
-                onChange={(e) => setPassword(e.target.value)}
-                placeholder="Enter password"
-                autoComplete="current-password"
-                className="w-full pl-10 pr-11 py-3 rounded-xl bg-gray-50 border border-gray-200 text-sm focus:outline-none focus:ring-2 focus:ring-[#0B7A3B]/30 focus:border-[#0B7A3B]"
-              />
-              <button
-                type="button"
-                onClick={() => setObscure((v) => !v)}
-                className="absolute right-3 top-1/2 -translate-y-1/2 text-gray-400 hover:text-gray-600 cursor-pointer"
-                aria-label="Toggle password"
-              >
-                {obscure ? <Eye className="w-4 h-4" /> : <EyeOff className="w-4 h-4" />}
-              </button>
-            </div>
-            <div className="flex justify-end mt-1.5">
-              <button
-                type="button"
-                onClick={handleReset}
-                className="text-xs font-semibold text-[#0B7A3B] hover:underline cursor-pointer"
-              >
-                Forgot Password?
-              </button>
-            </div>
-          </div>
-
-          <button
-            type="submit"
-            disabled={loading || googleLoading}
-            className="w-full py-3.5 rounded-xl bg-[#0B7A3B] hover:bg-[#096731] active:scale-[0.99] text-white font-bold text-sm shadow-md transition disabled:opacity-60 cursor-pointer"
-          >
-            {loading ? 'Signing in...' : 'Sign In'}
-          </button>
-        </form>
-
-        <div className="my-5 flex items-center gap-3">
-          <div className="h-px flex-1 bg-gray-200" />
-          <span className="text-[11px] font-medium text-gray-400">OR</span>
-          <div className="h-px flex-1 bg-gray-200" />
         </div>
 
-        <button
-          type="button"
-          onClick={handleGoogle}
-          disabled={loading || googleLoading}
-          className="w-full py-3 rounded-xl border border-gray-200 bg-white hover:bg-gray-50 active:scale-[0.99] flex items-center justify-center gap-2.5 text-sm font-semibold text-gray-700 shadow-xs transition disabled:opacity-60 cursor-pointer"
-        >
-          <img src="/google.png" alt="Google" className="w-5 h-5 object-contain" />
-          {googleLoading ? 'Connecting...' : 'Continue with Google'}
-        </button>
+        {/* White Bottom Sheet Card */}
+        <div className="flex-1 bg-white rounded-t-[30px] px-6 pt-7 pb-8 flex flex-col shadow-[0_-6px_24px_rgba(0,0,0,0.08)]">
+          <div className="text-center">
+            <h1 className="text-[26px] font-extrabold text-gray-900 leading-tight">
+              Welcome Back
+            </h1>
+            <p className="text-sm text-gray-400 mt-1">Sign in to your account</p>
+          </div>
 
-        <p className="mt-auto pt-8 text-center text-xs text-gray-500">
-          Don&apos;t have an account?{' '}
-          <Link to="/signup" className="font-bold text-[#0B7A3B] hover:underline">
-            Create Account
-          </Link>
-        </p>
+          <form onSubmit={handleLogin} className="mt-7 space-y-4">
+            <div>
+              <div className="relative">
+                <Mail className="w-5 h-5 text-[#0B7A3B] absolute left-4 top-1/2 -translate-y-1/2" />
+                <input
+                  type="email"
+                  value={email}
+                  onChange={(e) => setEmail(e.target.value)}
+                  placeholder="Email Address"
+                  autoComplete="email"
+                  className="w-full pl-12 pr-4 py-4 rounded-2xl bg-gray-50 border border-gray-200 text-sm text-gray-900 placeholder:text-gray-400 focus:outline-none focus:border-[#0B7A3B] focus:ring-1 focus:ring-[#0B7A3B] transition"
+                />
+              </div>
+            </div>
+
+            <div>
+              <div className="relative">
+                <Lock className="w-5 h-5 text-[#0B7A3B] absolute left-4 top-1/2 -translate-y-1/2" />
+                <input
+                  type={obscure ? 'password' : 'text'}
+                  value={password}
+                  onChange={(e) => setPassword(e.target.value)}
+                  placeholder="Password"
+                  autoComplete="current-password"
+                  className="w-full pl-12 pr-12 py-4 rounded-2xl bg-gray-50 border border-gray-200 text-sm text-gray-900 placeholder:text-gray-400 focus:outline-none focus:border-[#0B7A3B] focus:ring-1 focus:ring-[#0B7A3B] transition"
+                />
+                <button
+                  type="button"
+                  onClick={() => setObscure((v) => !v)}
+                  className="absolute right-4 top-1/2 -translate-y-1/2 text-gray-400 hover:text-gray-600 cursor-pointer"
+                  aria-label="Toggle password"
+                >
+                  {obscure ? <Eye className="w-5 h-5" /> : <EyeOff className="w-5 h-5" />}
+                </button>
+              </div>
+              <div className="flex justify-end mt-2">
+                <button
+                  type="button"
+                  onClick={handleReset}
+                  className="text-xs font-semibold text-[#0B7A3B] hover:underline cursor-pointer"
+                >
+                  Forgot Password?
+                </button>
+              </div>
+            </div>
+
+            <button
+              type="submit"
+              disabled={loading || googleLoading}
+              className="w-full h-[54px] mt-2 rounded-2xl bg-gradient-to-r from-[#0B7A3B] to-[#119C52] hover:brightness-105 active:scale-[0.99] text-white font-bold text-[17px] shadow-[0_6px_16px_rgba(11,122,59,0.28)] flex items-center justify-center gap-2 transition disabled:opacity-60 cursor-pointer"
+            >
+              {loading ? (
+                <Loader2 className="w-5 h-5 animate-spin" />
+              ) : (
+                <>
+                  <LogIn className="w-5 h-5" />
+                  <span>Log In</span>
+                </>
+              )}
+            </button>
+          </form>
+
+          <div className="mt-4">
+            <button
+              type="button"
+              onClick={handleGoogle}
+              disabled={loading || googleLoading}
+              className="w-full h-[54px] rounded-2xl border-[1.5px] border-gray-300 bg-white hover:bg-gray-50 active:scale-[0.99] flex items-center justify-center gap-3 text-[15px] font-bold text-gray-800 transition disabled:opacity-60 cursor-pointer"
+            >
+              {googleLoading ? (
+                <>
+                  <Loader2 className="w-5 h-5 animate-spin text-[#0B7A3B]" />
+                  <span className="text-[#0B7A3B]">Signing in with Google...</span>
+                </>
+              ) : (
+                <>
+                  <img src="/google.png" alt="Google" className="w-6 h-6 object-contain" />
+                  <span>Continue with Google</span>
+                </>
+              )}
+            </button>
+          </div>
+
+          <p className="mt-6 text-center text-sm text-gray-600">
+            Don&apos;t have an account?{' '}
+            <Link to="/signup" className="font-bold text-[#0B7A3B] hover:underline">
+              Sign Up
+            </Link>
+          </p>
+        </div>
+
+        {/* Google verifying overlay matching APK */}
+        {googleLoading && (
+          <div className="fixed inset-0 z-50 bg-black/50 flex items-center justify-center p-6">
+            <div className="w-full max-w-[340px] bg-white rounded-[20px] px-6 py-7 text-center shadow-2xl">
+              <div className="w-11 h-11 mx-auto rounded-full border-4 border-[#0B7A3B]/20 border-t-[#0B7A3B] animate-spin" />
+              <p className="mt-4 text-base font-bold text-gray-900">Connecting to Google...</p>
+              <p className="mt-1.5 text-xs text-gray-500">
+                Please wait while we verify and sign you in securely.
+              </p>
+            </div>
+          </div>
+        )}
       </div>
     </MobileShell>
   );

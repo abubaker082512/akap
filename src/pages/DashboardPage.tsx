@@ -2,22 +2,26 @@ import { useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { collection, doc, limit, onSnapshot, query, where } from 'firebase/firestore';
 import {
+  ArrowRight,
+  ArrowUpRight,
+  BadgeCheck,
   Bell,
-  FileText,
-  Clock,
-  Wallet,
-  MessageSquareWarning,
-  Heart,
-  Phone,
   Calculator,
-  CalendarClock,
-  CreditCard,
-  Headphones,
-  Info,
+  CheckCircle2,
   ChevronRight,
+  Clock,
+  CreditCard,
+  FileText,
+  Headphones,
+  Heart,
+  Info,
+  MessageSquare,
+  Phone,
   ShieldCheck,
-  Award,
   Sparkles,
+  TrendingUp,
+  User,
+  Wallet,
 } from 'lucide-react';
 import { db } from '../firebase';
 import { useAuth } from '../context/AuthContext';
@@ -67,14 +71,14 @@ export function DashboardPage() {
     };
   }, [user]);
 
-  const displayName = profile?.name || user?.displayName || 'User';
+  const firstName = (profile?.name || user?.displayName || 'USER').trim().toUpperCase();
 
   const services = [
     {
       title: 'Apply Now',
       subtitle: 'Get interest-free loan',
       icon: FileText,
-      gradient: 'from-[#1DB954] to-[#0B7A3B]',
+      gradient: 'from-[#1DB954] to-[#1DB954]',
       path: '/apply-loan',
     },
     {
@@ -88,22 +92,22 @@ export function DashboardPage() {
       title: 'Wallet',
       subtitle: 'Manage your funds',
       icon: Wallet,
-      gradient: 'from-[#0B7A3B] to-[#07582A]',
+      gradient: 'from-[#0B7A3B] to-[#0B7A3B]',
       path: '/wallet',
     },
     {
       title: 'Complaint',
       subtitle: 'Report an issue',
-      icon: MessageSquareWarning,
+      icon: MessageSquare,
       gradient: 'from-[#E91E8C] to-[#FF4081]',
       path: '/complaints',
     },
     {
-      title: 'Donate',
-      subtitle: 'Support the cause',
-      icon: Heart,
-      gradient: 'from-[#7C4DFF] to-[#9C27B0]',
-      path: '/donations',
+      title: 'Pay EMI',
+      subtitle: 'Pay your installment',
+      icon: CreditCard,
+      gradient: 'from-[#1565C0] to-[#1E88E5]',
+      path: '/emi-pay',
     },
     {
       title: 'Contact Us',
@@ -116,109 +120,153 @@ export function DashboardPage() {
   ];
 
   const quickActions = [
-    { label: 'Calculator', icon: Calculator, color: 'text-blue-600 bg-blue-50', path: '/calculator' },
-    { label: 'Repayment', icon: CalendarClock, color: 'text-orange-600 bg-orange-50', path: '/repayment' },
-    { label: 'Pay EMI', icon: CreditCard, color: 'text-sky-600 bg-sky-50', path: '/emi-pay' },
-    { label: 'Support', icon: Headphones, color: 'text-purple-600 bg-purple-50', path: '/help-center' },
-    { label: 'About', icon: Info, color: 'text-violet-600 bg-violet-50', path: '/about' },
+    { label: 'Calculator', icon: Calculator, path: '/calculator' },
+    { label: 'Repayment', icon: CreditCard, path: '/repayment' },
+    { label: 'Donate', icon: Heart, path: '/donations' },
+    { label: 'Support', icon: Headphones, path: '/help-center' },
+    { label: 'About', icon: Info, path: '/about' },
   ];
 
   return (
-    <MobileShell>
-      <div className="flex-1 overflow-y-auto app-scroll pb-28 px-3.5 pt-3 pt-safe">
-        {/* Top Green Header Card */}
-        <div className="rounded-3xl bg-gradient-to-br from-[#0B7A3B] via-[#0E8D45] to-[#17A856] text-white p-4 shadow-lg">
-          <div className="flex items-center gap-3">
-            <button
-              type="button"
-              onClick={() => navigate('/profile')}
-              className="w-12 h-12 rounded-full bg-white p-0.5 shadow-md overflow-hidden shrink-0 cursor-pointer"
-            >
-              {profile?.photoURL ? (
-                <img src={profile.photoURL} alt={displayName} className="w-full h-full rounded-full object-cover" />
-              ) : (
-                <img src="/logo.png" alt="Akhuwat" className="w-full h-full rounded-full object-contain bg-white p-1" />
-              )}
-            </button>
+    <MobileShell bg="bg-[#F2F5F7]">
+      <div className="flex-1 overflow-y-auto app-scroll pb-24 px-3.5 pt-2.5 pt-safe space-y-3">
+        {/* TOP GREEN HERO CARD (matches com.akhuwat.akhuwatguidanceapp) */}
+        <div className="rounded-[20px] bg-gradient-to-br from-[#0B7A3B] to-[#119C52] text-white px-4 py-3.5 shadow-sm">
+          {/* Top row: AKHUWAT + bell & profile buttons */}
+          <div className="flex items-center justify-between">
+            <span className="text-[16px] font-extrabold tracking-[0.14em] uppercase">
+              AKHUWAT
+            </span>
+            <div className="flex items-center gap-2.5">
+              <button
+                type="button"
+                onClick={() => {
+                  localStorage.setItem('akhuwat_last_notif_ms', String(Date.now()));
+                  setHasUnreadNotif(false);
+                  navigate('/notifications');
+                }}
+                className="relative w-8 h-8 rounded-full bg-white/25 hover:bg-white/35 flex items-center justify-center transition cursor-pointer"
+                aria-label="Notifications"
+              >
+                <Bell className="w-[17px] h-[17px]" />
+                {hasUnreadNotif && (
+                  <span className="absolute top-0 right-0 w-2 h-2 rounded-full bg-red-500 ring-1 ring-white" />
+                )}
+              </button>
+              <button
+                type="button"
+                onClick={() => navigate('/profile')}
+                className="w-8 h-8 rounded-full bg-white/25 hover:bg-white/35 flex items-center justify-center transition cursor-pointer"
+                aria-label="Profile"
+              >
+                <User className="w-[17px] h-[17px]" />
+              </button>
+            </div>
+          </div>
+
+          {/* Welcome badge */}
+          <div className="mt-2.5 inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-white/15">
+            <Sparkles className="w-3 h-3 text-white" />
+            <span className="text-[9px] font-bold tracking-[0.06em] uppercase text-white/95 truncate max-w-[200px]">
+              WELCOME {firstName}
+            </span>
+          </div>
+
+          {/* Title + Logo row */}
+          <div className="mt-2 flex items-center gap-3">
             <div className="flex-1 min-w-0">
-              <p className="text-[11px] text-emerald-100 font-medium">Assalam-o-Alaikum,</p>
-              <h1 className="text-base font-extrabold truncate leading-tight">{displayName}</h1>
+              <h1 className="text-[20px] font-bold leading-[1.2] text-white">
+                100% Interest-Free
+                <br />
+                Qarz-e-Hasna
+              </h1>
             </div>
-            <button
-              type="button"
-              onClick={() => navigate('/notifications')}
-              className="relative w-10 h-10 rounded-full bg-white/15 hover:bg-white/25 flex items-center justify-center transition cursor-pointer"
-              aria-label="Notifications"
-            >
-              <Bell className="w-5 h-5" />
-              {hasUnreadNotif && (
-                <span className="absolute top-2 right-2 w-2.5 h-2.5 rounded-full bg-red-500 ring-2 ring-[#0E8D45]" />
-              )}
-            </button>
-          </div>
-
-          <div className="mt-4 pt-3 border-t border-white/20 flex items-center justify-between">
-            <div>
-              <p className="text-[11px] text-emerald-100">Maximum Loan Limit</p>
-              <p className="text-lg font-extrabold tracking-tight">PKR 10,000,000</p>
+            <div className="w-[60px] h-[60px] rounded-2xl bg-white p-1.5 shadow-sm shrink-0 flex items-center justify-center">
+              <img src="/logo.png" alt="Akhuwat" className="w-full h-full object-contain" />
             </div>
-            <button
-              type="button"
-              onClick={() => navigate('/apply-loan')}
-              className="px-4 py-2 rounded-full bg-white text-[#0B7A3B] text-xs font-extrabold shadow hover:bg-emerald-50 active:scale-95 transition cursor-pointer"
-            >
-              Apply Now
-            </button>
           </div>
-        </div>
 
-        {/* Trust Badges */}
-        <div className="mt-3 bg-white rounded-2xl p-3 border border-gray-100 shadow-xs flex items-center justify-around text-center">
-          <div className="flex items-center gap-1.5">
-            <ShieldCheck className="w-4 h-4 text-[#0B7A3B]" />
-            <span className="text-[11px] font-bold text-gray-700">SECP Licensed</span>
-          </div>
-          <div className="w-px h-5 bg-gray-200" />
-          <div className="flex items-center gap-1.5">
-            <Sparkles className="w-4 h-4 text-amber-500" />
-            <span className="text-[11px] font-bold text-gray-700">0% Interest</span>
-          </div>
-          <div className="w-px h-5 bg-gray-200" />
-          <div className="flex items-center gap-1.5">
-            <Award className="w-4 h-4 text-teal-600" />
-            <span className="text-[11px] font-bold text-gray-700">Trusted</span>
-          </div>
-        </div>
+          {/* Description */}
+          <p className="mt-1.5 text-[11px] text-white/80 leading-snug">
+            Pakistan&apos;s most trusted interest-free microfinance since 2001.
+          </p>
 
-        {/* Stats Strip */}
-        <div className="mt-3 grid grid-cols-3 gap-2">
-          <div className="bg-white rounded-2xl py-2.5 px-2 text-center border border-gray-100">
-            <p className="text-sm font-extrabold text-[#0B7A3B]">0%</p>
-            <p className="text-[10px] text-gray-500 font-medium">Markup</p>
-          </div>
-          <div className="bg-white rounded-2xl py-2.5 px-2 text-center border border-gray-100">
-            <p className="text-sm font-extrabold text-[#0B7A3B]">Up to 1 Cr</p>
-            <p className="text-[10px] text-gray-500 font-medium">Loan Size</p>
-          </div>
-          <div className="bg-white rounded-2xl py-2.5 px-2 text-center border border-gray-100">
-            <p className="text-sm font-extrabold text-[#0B7A3B]">30 Yrs</p>
-            <p className="text-[10px] text-gray-500 font-medium">Max Tenure</p>
-          </div>
-        </div>
-
-        {/* Services Header */}
-        <div className="mt-5 mb-3 flex items-center justify-between">
-          <h2 className="text-[17px] font-extrabold text-gray-900">Our Services</h2>
+          {/* Apply Now pill CTA */}
           <button
             type="button"
             onClick={() => navigate('/apply-loan')}
-            className="flex items-center text-xs font-bold text-[#0B7A3B] cursor-pointer"
+            className="mt-3 inline-flex items-center gap-2 bg-white text-[#0B7A3B] pl-3.5 pr-2 py-1.5 rounded-full text-[12px] font-bold shadow-xs hover:bg-emerald-50 active:scale-95 transition cursor-pointer"
+          >
+            <span>Apply Now</span>
+            <span className="w-5 h-5 rounded-full bg-[#0B7A3B] text-white flex items-center justify-center">
+              <ArrowRight className="w-3 h-3" strokeWidth={2.5} />
+            </span>
+          </button>
+        </div>
+
+        {/* BADGES CARD */}
+        <div className="bg-white rounded-2xl py-3 border border-gray-200/80 shadow-[0_2px_6px_rgba(0,0,0,0.015)] grid grid-cols-3 items-center divide-x divide-gray-200">
+          <div className="text-center px-1">
+            <p className="text-[10px] font-bold text-black/85 leading-tight">Islamic</p>
+            <p className="text-[9px] text-gray-400 mt-0.5 leading-tight">Microfinance</p>
+          </div>
+          <div className="flex items-center justify-center gap-1.5 px-1">
+            <CheckCircle2 className="w-4 h-4 text-[#0B7A3B] shrink-0" />
+            <div className="text-left">
+              <p className="text-[10px] font-bold text-black/85 leading-[1.1]">Trusted By</p>
+              <p className="text-[9px] text-gray-400 leading-[1.1]">Millions</p>
+            </div>
+          </div>
+          <div className="flex items-center justify-center gap-1.5 px-1">
+            <BadgeCheck className="w-4 h-4 text-[#0B7A3B] shrink-0" />
+            <div className="text-left">
+              <p className="text-[10px] font-bold text-black/85 leading-[1.1]">SECP</p>
+              <p className="text-[9px] text-gray-400 leading-[1.1]">Licensed</p>
+            </div>
+          </div>
+        </div>
+
+        {/* STATS STRIP */}
+        <div className="grid grid-cols-3 gap-2.5">
+          <div className="bg-white rounded-2xl px-3 py-3.5 border border-gray-200/80 shadow-[0_2px_6px_rgba(0,0,0,0.02)]">
+            <div className="flex items-center gap-1">
+              <span className="text-[17px] font-bold text-black leading-none">5M+</span>
+              <TrendingUp className="w-3.5 h-3.5 text-green-600 shrink-0" />
+            </div>
+            <p className="mt-1.5 text-[9px] font-bold text-gray-400 tracking-[0.03em] uppercase">
+              LOANS GIVEN
+            </p>
+          </div>
+          <div className="bg-white rounded-2xl px-3 py-3.5 border border-gray-200/80 shadow-[0_2px_6px_rgba(0,0,0,0.02)]">
+            <div className="flex items-center gap-1">
+              <span className="text-[17px] font-bold text-black leading-none">99.9%</span>
+              <TrendingUp className="w-3.5 h-3.5 text-green-600 shrink-0" />
+            </div>
+            <p className="mt-1.5 text-[9px] font-bold text-gray-400 tracking-[0.03em] uppercase">
+              RECOVERY
+            </p>
+          </div>
+          <div className="bg-white rounded-2xl px-3 py-3.5 border border-gray-200/80 shadow-[0_2px_6px_rgba(0,0,0,0.02)]">
+            <span className="text-[17px] font-bold text-black leading-none block">0%</span>
+            <p className="mt-1.5 text-[9px] font-bold text-gray-400 tracking-[0.03em] uppercase">
+              INTEREST
+            </p>
+          </div>
+        </div>
+
+        {/* SERVICES TITLE ROW */}
+        <div className="pt-2 flex items-center justify-between">
+          <h2 className="text-[18px] font-bold text-gray-900">Our Services</h2>
+          <button
+            type="button"
+            onClick={() => navigate('/apply-loan')}
+            className="flex items-center gap-0.5 text-[13px] font-bold text-[#0B7A3B] cursor-pointer"
           >
             View All <ChevronRight className="w-4 h-4" />
           </button>
         </div>
 
-        {/* 2x3 Service Grid */}
+        {/* 2x3 SERVICES GRID */}
         <div className="grid grid-cols-2 gap-3.5">
           {services.map((s) => {
             const Icon = s.icon;
@@ -227,30 +275,42 @@ export function DashboardPage() {
                 key={s.title}
                 type="button"
                 onClick={() => navigate(s.path)}
-                className="relative bg-white rounded-2xl p-4 text-left border border-gray-100 shadow-xs hover:shadow-md active:scale-[0.98] transition cursor-pointer"
+                className="bg-white rounded-[18px] p-3.5 border border-gray-200/80 shadow-[0_3px_8px_rgba(0,0,0,0.04)] text-left flex flex-col justify-between min-h-[126px] active:scale-[0.98] transition cursor-pointer"
               >
-                {s.badge && (
-                  <span className="absolute top-3 right-3 w-3 h-3 rounded-full bg-red-500 ring-2 ring-white" />
-                )}
-                <div
-                  className={`w-11 h-11 rounded-2xl bg-gradient-to-br ${s.gradient} text-white flex items-center justify-center shadow-sm`}
-                >
-                  <Icon className="w-5 h-5" />
+                <div className="flex items-start justify-between">
+                  <div
+                    className={`w-[46px] h-[46px] rounded-[14px] bg-gradient-to-br ${s.gradient} text-white flex items-center justify-center shadow-xs`}
+                  >
+                    <Icon className="w-[22px] h-[22px]" />
+                  </div>
+                  <div className="relative">
+                    <ArrowUpRight className="w-4 h-4 text-gray-400" />
+                    {s.badge && (
+                      <span className="absolute -top-0.5 -right-0.5 w-2 h-2 rounded-full bg-red-500" />
+                    )}
+                  </div>
                 </div>
-                <p className="mt-3 text-[14px] font-bold text-gray-900 leading-tight">{s.title}</p>
-                <p className="mt-0.5 text-[11px] text-gray-500 leading-tight">{s.subtitle}</p>
+                <div className="mt-3">
+                  <p className="text-[14px] font-bold text-black leading-tight truncate">
+                    {s.title}
+                  </p>
+                  <p className="text-[11px] text-gray-400 mt-0.5 leading-tight truncate">
+                    {s.subtitle}
+                  </p>
+                </div>
               </button>
             );
           })}
         </div>
 
-        {/* Quick Access Row */}
-        <div className="mt-6 mb-3 flex items-center justify-between">
-          <h2 className="text-[17px] font-extrabold text-gray-900">Quick Access</h2>
+        {/* QUICK ACCESS TITLE ROW */}
+        <div className="pt-2.5 flex items-center justify-between">
+          <h2 className="text-[18px] font-bold text-gray-900">Quick Access</h2>
           <span className="text-[11px] text-gray-400">Tap to open</span>
         </div>
 
-        <div className="bg-white rounded-2xl p-3 border border-gray-100 shadow-xs grid grid-cols-5 gap-1">
+        {/* QUICK ACCESS CARD */}
+        <div className="bg-white rounded-[20px] py-3.5 px-1 border border-gray-200/80 shadow-[0_3px_8px_rgba(0,0,0,0.015)] grid grid-cols-5">
           {quickActions.map((q) => {
             const Icon = q.icon;
             return (
@@ -258,12 +318,12 @@ export function DashboardPage() {
                 key={q.label}
                 type="button"
                 onClick={() => navigate(q.path)}
-                className="flex flex-col items-center gap-1.5 py-1.5 rounded-xl hover:bg-gray-50 active:scale-95 transition cursor-pointer"
+                className="flex flex-col items-center gap-1.5 active:scale-95 transition cursor-pointer"
               >
-                <div className={`w-10 h-10 rounded-full ${q.color} flex items-center justify-center`}>
-                  <Icon className="w-4 h-4" />
+                <div className="w-10 h-10 rounded-full border border-[#0B7A3B]/20 flex items-center justify-center text-[#0B7A3B]">
+                  <Icon className="w-5 h-5" />
                 </div>
-                <span className="text-[10px] font-semibold text-gray-700 truncate max-w-full">
+                <span className="text-[11px] font-medium text-gray-600 truncate max-w-full">
                   {q.label}
                 </span>
               </button>
@@ -271,44 +331,56 @@ export function DashboardPage() {
           })}
         </div>
 
-        {/* SECP Banner */}
-        <div className="mt-5 rounded-2xl bg-gradient-to-r from-[#064E25] to-[#0B7A3B] p-4 text-white shadow-sm">
-          <div className="flex items-start gap-3">
-            <div className="w-10 h-10 rounded-xl bg-white/15 flex items-center justify-center shrink-0">
-              <ShieldCheck className="w-5 h-5" />
+        {/* SECP BANNER */}
+        <div className="mt-1 bg-[#FFFDF5] rounded-2xl p-3.5 border border-orange-300 flex items-center gap-3">
+          <div className="w-9 h-9 rounded-full bg-orange-500/12 flex items-center justify-center text-orange-500 shrink-0">
+            <ShieldCheck className="w-5 h-5" />
+          </div>
+          <div className="min-w-0">
+            <div className="flex items-center gap-1">
+              <span className="text-[13px] font-bold text-black/85">SECP Licensed</span>
+              <CheckCircle2 className="w-3.5 h-3.5 text-orange-500 fill-orange-500/15" />
             </div>
-            <div>
-              <h3 className="text-sm font-bold">100% Interest-Free Qarz-e-Hasna</h3>
-              <p className="text-[11px] text-emerald-100 mt-0.5 leading-relaxed">
-                Licensed non-banking microfinance support designed for families, students, and small businesses across Pakistan.
-              </p>
-            </div>
+            <p className="text-[11px] text-gray-500 mt-0.5 leading-snug">
+              Reg. No. 3048949 · Trusted by millions across Pakistan
+            </p>
           </div>
         </div>
 
-        {/* Donation Banner */}
+        {/* DONATION BANNER */}
         <button
           type="button"
           onClick={() => navigate('/donations')}
-          className="mt-3 w-full rounded-2xl bg-gradient-to-r from-[#6A1B9A] to-[#8E24AA] p-4 text-white text-left shadow-sm flex items-center gap-3 active:scale-[0.99] transition cursor-pointer"
+          className="w-full rounded-[18px] bg-gradient-to-r from-[#0B7A3B] to-[#119C52] p-4 text-white text-left flex items-center justify-between gap-3 active:scale-[0.99] transition cursor-pointer"
         >
-          <div className="w-10 h-10 rounded-xl bg-white/15 flex items-center justify-center shrink-0">
-            <Heart className="w-5 h-5" />
-          </div>
-          <div className="flex-1 min-w-0">
-            <h3 className="text-sm font-bold">Support a Family Today</h3>
-            <p className="text-[11px] text-purple-100 mt-0.5">
-              Contribute to interest-free loans & community uplift
+          <div className="min-w-0">
+            <span className="inline-block px-2 py-0.5 rounded-xl bg-white/15 text-[8px] font-bold tracking-[0.06em] uppercase">
+              SADQA-E-JARIYA
+            </span>
+            <p className="mt-2 text-[15px] font-bold leading-tight">Make a Difference</p>
+            <p className="mt-0.5 text-[11px] text-white/75">
+              Donate to help families in need
             </p>
           </div>
-          <ChevronRight className="w-5 h-5 shrink-0 text-white/80" />
+          <div className="w-10 h-10 rounded-full bg-white text-[#0B7A3B] flex items-center justify-center shrink-0">
+            <Heart className="w-5 h-5 fill-[#0B7A3B]" />
+          </div>
         </button>
 
-        <p className="mt-5 text-center text-[10px] text-gray-400">
-          Akhuwat Business Info • Interest-Free Microfinance
-        </p>
+        {/* LICENSE BOX FOOTER */}
+        <div className="pt-2 pb-2 flex flex-col items-center gap-1.5">
+          <div className="inline-flex items-center gap-1.5 bg-white px-3 py-1.5 rounded-full border border-gray-200">
+            <BadgeCheck className="w-3.5 h-3.5 text-[#0B7A3B]" />
+            <span className="text-[11px] font-bold text-gray-600 tracking-[0.03em]">
+              SECP LICENSED · REG. NO. 3048949
+            </span>
+          </div>
+          <p className="text-[11px] text-gray-400">
+            Akhuwat — Interest Free Microfinance
+          </p>
+        </div>
       </div>
-      <BottomNav hasUnreadChat={hasUnreadChat} />
+      <BottomNav />
     </MobileShell>
   );
 }

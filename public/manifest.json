@@ -1,12 +1,12 @@
 {
-  "name": "Akhuwat Business Info",
+  "name": "Akhuwat — Interest-Free Microfinance",
   "short_name": "Akhuwat",
-  "description": "Interest-free microfinance loan application, tracking, wallet, EMI & live support.",
+  "description": "Pakistan's most trusted 100% interest-free Qarz-e-Hasna microfinance portal.",
   "start_url": "/",
   "scope": "/",
   "display": "standalone",
   "orientation": "portrait",
-  "background_color": "#0B7A3B",
+  "background_color": "#E8F5E9",
   "theme_color": "#0B7A3B",
   "icons": [
     {

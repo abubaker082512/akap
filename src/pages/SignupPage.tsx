@@ -2,7 +2,7 @@ import React, { useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { createUserWithEmailAndPassword, updateProfile } from 'firebase/auth';
 import { doc, serverTimestamp, setDoc } from 'firebase/firestore';
-import { Eye, EyeOff, Lock, Mail, Phone, User } from 'lucide-react';
+import { Eye, EyeOff, Loader2, Lock, Mail, Phone, User } from 'lucide-react';
 import { auth, db } from '../firebase';
 import { MobileShell } from '../components/MobileShell';
 import { useToast } from '../components/Toast';
@@ -46,100 +46,94 @@ export function SignupPage() {
   };
 
   return (
-    <MobileShell bg="bg-white">
-      <div className="bg-gradient-to-br from-[#0B7A3B] to-[#139C4D] px-6 pt-10 pb-8 text-white rounded-b-[32px] shadow-md">
-        <div className="w-14 h-14 rounded-2xl bg-white p-2 shadow-lg flex items-center justify-center">
-          <img src="/logo.png" alt="Akhuwat" className="w-full h-full object-contain" />
+    <MobileShell bg="bg-gradient-to-b from-[#0B7A3B] to-[#119C52]">
+      <div className="flex-1 flex flex-col min-h-full">
+        {/* Top Green Header */}
+        <div className="pt-8 pb-6 flex flex-col items-center justify-center shrink-0 pt-safe">
+          <div className="w-20 h-20 rounded-3xl bg-white p-2 shadow-lg flex items-center justify-center">
+            <img src="/logo.png" alt="Akhuwat" className="w-full h-full object-contain" />
+          </div>
+          <p className="mt-3 text-base font-medium text-white/85">Create Your Account</p>
         </div>
-        <h1 className="mt-4 text-2xl font-extrabold leading-tight">Create Account</h1>
-        <p className="text-xs text-emerald-100 mt-1">
-          Apply for interest-free Qarz-e-Hasna loans online
-        </p>
-      </div>
 
-      <div className="flex-1 px-6 pt-6 pb-8 flex flex-col">
-        <form onSubmit={handleSignup} className="space-y-3.5">
-          <div>
-            <label className="block text-xs font-semibold text-gray-700 mb-1">Full Name</label>
+        {/* White Bottom Sheet Card */}
+        <div className="flex-1 bg-white rounded-t-[30px] px-6 pt-6 pb-8 flex flex-col shadow-[0_-6px_24px_rgba(0,0,0,0.08)]">
+          <div className="text-center">
+            <h1 className="text-[26px] font-extrabold text-gray-900 leading-tight">Sign Up</h1>
+            <p className="text-sm text-gray-400 mt-1">Join us today</p>
+          </div>
+
+          <form onSubmit={handleSignup} className="mt-6 space-y-4">
             <div className="relative">
-              <User className="w-4 h-4 text-gray-400 absolute left-3.5 top-1/2 -translate-y-1/2" />
+              <User className="w-5 h-5 text-[#0B7A3B] absolute left-4 top-1/2 -translate-y-1/2" />
               <input
                 type="text"
                 value={name}
                 onChange={(e) => setName(e.target.value)}
-                placeholder="Muhammad Ali"
-                className="w-full pl-10 pr-4 py-3 rounded-xl bg-gray-50 border border-gray-200 text-sm focus:outline-none focus:ring-2 focus:ring-[#0B7A3B]/30 focus:border-[#0B7A3B]"
+                placeholder="Full Name"
+                className="w-full pl-12 pr-4 py-4 rounded-2xl bg-gray-50 border border-gray-200 text-sm text-gray-900 placeholder:text-gray-400 focus:outline-none focus:border-[#0B7A3B] focus:ring-1 focus:ring-[#0B7A3B] transition"
               />
             </div>
-          </div>
 
-          <div>
-            <label className="block text-xs font-semibold text-gray-700 mb-1">Mobile Number</label>
             <div className="relative">
-              <Phone className="w-4 h-4 text-gray-400 absolute left-3.5 top-1/2 -translate-y-1/2" />
+              <Phone className="w-5 h-5 text-[#0B7A3B] absolute left-4 top-1/2 -translate-y-1/2" />
               <input
                 type="tel"
                 value={phone}
                 onChange={(e) => setPhone(e.target.value)}
-                placeholder="03001234567"
-                className="w-full pl-10 pr-4 py-3 rounded-xl bg-gray-50 border border-gray-200 text-sm focus:outline-none focus:ring-2 focus:ring-[#0B7A3B]/30 focus:border-[#0B7A3B]"
+                placeholder="Mobile Number"
+                className="w-full pl-12 pr-4 py-4 rounded-2xl bg-gray-50 border border-gray-200 text-sm text-gray-900 placeholder:text-gray-400 focus:outline-none focus:border-[#0B7A3B] focus:ring-1 focus:ring-[#0B7A3B] transition"
               />
             </div>
-          </div>
 
-          <div>
-            <label className="block text-xs font-semibold text-gray-700 mb-1">Email Address</label>
             <div className="relative">
-              <Mail className="w-4 h-4 text-gray-400 absolute left-3.5 top-1/2 -translate-y-1/2" />
+              <Mail className="w-5 h-5 text-[#0B7A3B] absolute left-4 top-1/2 -translate-y-1/2" />
               <input
                 type="email"
                 value={email}
                 onChange={(e) => setEmail(e.target.value)}
-                placeholder="you@example.com"
+                placeholder="Email Address"
                 autoComplete="email"
-                className="w-full pl-10 pr-4 py-3 rounded-xl bg-gray-50 border border-gray-200 text-sm focus:outline-none focus:ring-2 focus:ring-[#0B7A3B]/30 focus:border-[#0B7A3B]"
+                className="w-full pl-12 pr-4 py-4 rounded-2xl bg-gray-50 border border-gray-200 text-sm text-gray-900 placeholder:text-gray-400 focus:outline-none focus:border-[#0B7A3B] focus:ring-1 focus:ring-[#0B7A3B] transition"
               />
             </div>
-          </div>
 
-          <div>
-            <label className="block text-xs font-semibold text-gray-700 mb-1">Password</label>
             <div className="relative">
-              <Lock className="w-4 h-4 text-gray-400 absolute left-3.5 top-1/2 -translate-y-1/2" />
+              <Lock className="w-5 h-5 text-[#0B7A3B] absolute left-4 top-1/2 -translate-y-1/2" />
               <input
                 type={obscure ? 'password' : 'text'}
                 value={password}
                 onChange={(e) => setPassword(e.target.value)}
-                placeholder="Minimum 6 characters"
+                placeholder="Password (min. 6 characters)"
                 autoComplete="new-password"
-                className="w-full pl-10 pr-11 py-3 rounded-xl bg-gray-50 border border-gray-200 text-sm focus:outline-none focus:ring-2 focus:ring-[#0B7A3B]/30 focus:border-[#0B7A3B]"
+                className="w-full pl-12 pr-12 py-4 rounded-2xl bg-gray-50 border border-gray-200 text-sm text-gray-900 placeholder:text-gray-400 focus:outline-none focus:border-[#0B7A3B] focus:ring-1 focus:ring-[#0B7A3B] transition"
               />
               <button
                 type="button"
                 onClick={() => setObscure((v) => !v)}
-                className="absolute right-3 top-1/2 -translate-y-1/2 text-gray-400 cursor-pointer"
+                className="absolute right-4 top-1/2 -translate-y-1/2 text-gray-400 hover:text-gray-600 cursor-pointer"
                 aria-label="Toggle password"
               >
-                {obscure ? <Eye className="w-4 h-4" /> : <EyeOff className="w-4 h-4" />}
+                {obscure ? <Eye className="w-5 h-5" /> : <EyeOff className="w-5 h-5" />}
               </button>
             </div>
-          </div>
 
-          <button
-            type="submit"
-            disabled={loading}
-            className="w-full mt-2 py-3.5 rounded-xl bg-[#0B7A3B] hover:bg-[#096731] text-white font-bold text-sm shadow-md transition disabled:opacity-60 cursor-pointer"
-          >
-            {loading ? 'Creating account...' : 'Sign Up'}
-          </button>
-        </form>
+            <button
+              type="submit"
+              disabled={loading}
+              className="w-full h-[54px] mt-2 rounded-2xl bg-gradient-to-r from-[#0B7A3B] to-[#119C52] hover:brightness-105 active:scale-[0.99] text-white font-bold text-[17px] shadow-[0_6px_16px_rgba(11,122,59,0.28)] flex items-center justify-center gap-2 transition disabled:opacity-60 cursor-pointer"
+            >
+              {loading ? <Loader2 className="w-5 h-5 animate-spin" /> : 'Sign Up'}
+            </button>
+          </form>
 
-        <p className="mt-auto pt-6 text-center text-xs text-gray-500">
-          Already have an account?{' '}
-          <Link to="/login" className="font-bold text-[#0B7A3B] hover:underline">
-            Sign In
-          </Link>
-        </p>
+          <p className="mt-6 text-center text-sm text-gray-600">
+            Already have an account?{' '}
+            <Link to="/login" className="font-bold text-[#0B7A3B] hover:underline">
+              Log In
+            </Link>
+          </p>
+        </div>
       </div>
     </MobileShell>
   );

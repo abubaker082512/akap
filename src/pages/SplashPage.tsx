@@ -11,24 +11,21 @@ export function SplashPage() {
     if (loading) return;
     const t = window.setTimeout(() => {
       navigate(user ? '/dashboard' : '/login', { replace: true });
-    }, 900);
+    }, 1400);
     return () => window.clearTimeout(t);
   }, [user, loading, navigate]);
 
   return (
-    <MobileShell bg="bg-gradient-to-b from-[#0B7A3B] via-[#096731] to-[#064E25]">
-      <div className="flex-1 flex flex-col items-center justify-center px-6 text-white text-center">
-        <div className="w-28 h-28 rounded-3xl bg-white p-3 shadow-2xl flex items-center justify-center animate-pulse-slow">
-          <img src="/logo.png" alt="Akhuwat" className="w-full h-full object-contain" />
+    <MobileShell bg="bg-[#E8F5E9]">
+      <div className="flex-1 flex flex-col items-center justify-center px-8">
+        <div className="animate-fade-in transition-transform duration-700 scale-100">
+          <img
+            src="/logo.png"
+            alt="Akhuwat"
+            className="w-36 h-36 object-contain drop-shadow-sm"
+          />
         </div>
-        <h1 className="mt-6 text-2xl font-extrabold tracking-tight">Akhuwat</h1>
-        <p className="mt-1 text-sm text-emerald-100 font-medium">
-          Interest-Free Microfinance Services
-        </p>
-        <div className="mt-10 w-8 h-8 rounded-full border-3 border-white/25 border-t-white animate-spin" />
-        <p className="mt-auto pb-8 text-[11px] text-emerald-100/75">
-          Empowering communities through Qarz-e-Hasna
-        </p>
+        <div className="mt-8 w-8 h-8 rounded-full border-[3px] border-[#0B7A3B]/20 border-t-[#0B7A3B] animate-spin" />
       </div>
     </MobileShell>
   );
