@@ -3,14 +3,16 @@ import { getAuth, GoogleAuthProvider } from 'firebase/auth';
 import { getFirestore } from 'firebase/firestore';
 import { getStorage } from 'firebase/storage';
 
-// Shared Firebase project with Akhuwat Business Info & Akhuwat Admin
+// Official Firebase WEB app config ("akhuwat.app") in project akhuwat-app-e1667
 const firebaseConfig = {
-  apiKey: 'AIzaSyBIu8b1KkejsFOrVrG5xqZliBPAZUUnLTw',
+  apiKey: 'AIzaSyDQ8Gl9AdTyZ6RW1AELm82zs2RKpUucmsI',
   authDomain: 'akhuwat-app-e1667.firebaseapp.com',
+  databaseURL: 'https://akhuwat-app-e1667-default-rtdb.asia-southeast1.firebasedatabase.app',
   projectId: 'akhuwat-app-e1667',
   storageBucket: 'akhuwat-app-e1667.firebasestorage.app',
   messagingSenderId: '1034851249562',
-  appId: '1:1034851249562:android:b5eab2e0bc067922e3de23',
+  appId: '1:1034851249562:web:52ea64ac24d73b7ce3de23',
+  measurementId: 'G-96QR8141L5',
 };
 
 const app = getApps().length ? getApp() : initializeApp(firebaseConfig);
