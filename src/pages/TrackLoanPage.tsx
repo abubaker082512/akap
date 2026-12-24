@@ -1,34 +1,22 @@
 import { useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import {
-  collection,
-  doc,
-  onSnapshot,
-  query,
-  serverTimestamp,
-  updateDoc,
-  where,
-} from 'firebase/firestore';
-import { getDownloadURL, ref, uploadBytes } from 'firebase/storage';
-import { CheckCircle2, FileText, Upload } from 'lucide-react';
-import { db, storage } from '../firebase';
+import { collection, doc, onSnapshot, query, where } from 'firebase/firestore';
+import { CheckCircle2, CreditCard, FileText } from 'lucide-react';
+import { db } from '../firebase';
 import { useAuth } from '../context/AuthContext';
 import type { FeeConfig, LoanApplication } from '../types';
 import { MobileShell } from '../components/MobileShell';
 import { PageHeader } from '../components/PageHeader';
 import { BottomNav } from '../components/BottomNav';
-import { useToast } from '../components/Toast';
 import { formatDateTime, formatPKR, statusMeta, toMillis } from '../lib/utils';
 
 export function TrackLoanPage() {
   const { user } = useAuth();
   const navigate = useNavigate();
-  const { showToast } = useToast();
 
   const [loans, setLoans] = useState<LoanApplication[]>([]);
   const [loading, setLoading] = useState(true);
   const [feeConfig, setFeeConfig] = useState<FeeConfig | null>(null);
-  const [uploadingId, setUploadingId] = useState<string | null>(null);
 
   useEffect(() => {
     const feeUnsub = onSnapshot(
@@ -47,7 +35,7 @@ export function TrackLoanPage() {
     const byUid: Record<string, LoanApplication> = {};
     const emit = () => {
       const sorted = Object.values(byUid).sort(
-        (a, b) => toMillis(b.createdAt) - toMillis(a.createdAt)
+        (a, b) => toMillis(b.submittedAt || b.createdAt) - toMillis(a.submittedAt || a.createdAt)
       );
       setLoans(sorted);
       setLoading(false);
@@ -81,45 +69,25 @@ export function TrackLoanPage() {
     };
   }, [user]);
 
-  const handleUploadFeeProof = async (loan: LoanApplication, file?: File | null) => {
-    if (!file || !user) return;
-    setUploadingId(loan.id);
-    try {
-      const storageRef = ref(storage, `fee_receipts/${user.uid}/${Date.now()}.jpg`);
-      await uploadBytes(storageRef, file);
-      const url = await getDownloadURL(storageRef);
-      await updateDoc(doc(db, 'loan_applications', loan.id), {
-        feeReceiptUrl: url,
-        status: 'fee processing',
-        feeSubmittedAt: serverTimestamp(),
-        updatedAt: serverTimestamp(),
-      });
-      showToast('Fee receipt uploaded for verification!', 'success');
-    } catch (err) {
-      showToast(err instanceof Error ? err.message : 'Upload failed', 'error');
-    } finally {
-      setUploadingId(null);
-    }
-  };
-
   return (
-    <MobileShell>
+    <MobileShell bg="emerald-page-bg">
+      <div className="emerald-orb-top" />
       <PageHeader title="Loan Status" subtitle="Live application tracking" backTo="/dashboard" />
-      <div className="flex-1 overflow-y-auto app-scroll p-4 pb-28 space-y-3">
+      <div className="relative z-10 flex-1 overflow-y-auto app-scroll p-3.5 pb-28 space-y-3">
         {loading ? (
           <div className="py-16 flex flex-col items-center gap-3">
             <div className="w-8 h-8 rounded-full border-3 border-[#0B7A3B]/20 border-t-[#0B7A3B] animate-spin" />
-            <p className="text-xs text-gray-500">Loading applications...</p>
+            <p className="text-xs text-[#5b7f72]">Loading applications...</p>
           </div>
         ) : loans.length === 0 ? (
-          <div className="bg-white rounded-2xl p-8 text-center border border-gray-100 mt-4">
-            <FileText className="w-10 h-10 text-gray-300 mx-auto" />
-            <p className="mt-3 text-sm font-bold text-gray-800">No Loan Applications Yet</p>
-            <p className="mt-1 text-xs text-gray-500">Apply now for an interest-free loan.</p>
+          <div className="glass-card p-8 text-center mt-4">
+            <FileText className="w-10 h-10 text-emerald-300 mx-auto" />
+            <p className="mt-3 text-sm font-bold text-[#064e3b]">No Loan Applications Yet</p>
+            <p className="mt-1 text-xs text-[#5b7f72]">Apply now for an interest-free loan.</p>
             <button
               type="button"
               onClick={() => navigate('/apply-loan')}
-              className="mt-4 px-5 py-2.5 rounded-xl bg-[#0B7A3B] text-white text-xs font-bold cursor-pointer"
+              className="mt-4 px-5 py-2.5 rounded-xl bg-gradient-to-r from-[#047857] to-[#10b981] text-white text-xs font-bold cursor-pointer"
             >
               Apply Now
             </button>
@@ -127,60 +95,65 @@ export function TrackLoanPage() {
         ) : (
           loans.map((loan) => {
             const meta = statusMeta(loan.status);
-            const isApproved = (loan.status || '').toLowerCase() === 'approved';
+            const st = (loan.status || '').toLowerCase();
+            const isApproved = st === 'approved';
+            const isFeeProcessing = st === 'fee processing';
+
             return (
-              <div key={loan.id} className="bg-white rounded-2xl p-4 border border-gray-100 shadow-xs space-y-3">
+              <div key={loan.id} className="glass-card p-4 space-y-3 animate-rise">
                 <div className="flex items-start justify-between gap-2">
                   <div>
-                    <p className="text-xs font-bold text-gray-900">{loan.loanType || 'Loan Application'}</p>
-                    <p className="text-[10px] text-gray-400 mt-0.5">{formatDateTime(loan.createdAt)}</p>
+                    <p className="text-sm font-extrabold text-[#064e3b]">
+                      {loan.loanType || 'Loan Application'}
+                    </p>
+                    <p className="text-[10.5px] text-[#5b7f72] mt-0.5">
+                      {formatDateTime(loan.submittedAt || loan.createdAt)}
+                    </p>
                   </div>
-                  <span className={`px-2.5 py-1 rounded-full text-[10px] font-extrabold border ${meta.bg} ${meta.text} ${meta.border}`}>
+                  <span
+                    className={`px-2.5 py-1 rounded-full text-[10px] font-extrabold border ${meta.bg} ${meta.text} ${meta.border}`}
+                  >
                     {meta.label}
                   </span>
                 </div>
 
-                <div className="grid grid-cols-2 gap-2 text-xs bg-gray-50 rounded-xl p-3">
+                <div className="grid grid-cols-2 gap-2.5 text-xs bg-white/80 border border-[#d1fae5] rounded-2xl p-3">
                   <div>
-                    <p className="text-[10px] text-gray-500">Amount</p>
-                    <p className="font-extrabold text-[#0B7A3B]">{formatPKR(loan.loanAmount)}</p>
+                    <p className="text-[10px] text-[#5b7f72]">Amount</p>
+                    <p className="font-extrabold text-[#047857]">{formatPKR(loan.loanAmount)}</p>
                   </div>
                   <div>
-                    <p className="text-[10px] text-gray-500">Monthly</p>
-                    <p className="font-bold text-gray-900">{formatPKR(loan.monthlyInstallment)}</p>
+                    <p className="text-[10px] text-[#5b7f72]">Monthly</p>
+                    <p className="font-bold text-[#064e3b]">{formatPKR(loan.monthlyInstallment)}</p>
                   </div>
                   <div>
-                    <p className="text-[10px] text-gray-500">Applicant</p>
-                    <p className="font-semibold text-gray-800 truncate">{loan.name || '—'}</p>
+                    <p className="text-[10px] text-[#5b7f72]">Applicant</p>
+                    <p className="font-semibold text-[#064e3b] truncate">{loan.name || '—'}</p>
                   </div>
                   <div>
-                    <p className="text-[10px] text-gray-500">Tenure</p>
-                    <p className="font-semibold text-gray-800">{loan.loanPeriod || '—'}</p>
+                    <p className="text-[10px] text-[#5b7f72]">Tenure</p>
+                    <p className="font-semibold text-[#064e3b]">{loan.loanPeriod || '—'}</p>
                   </div>
                 </div>
 
-                {isApproved && feeConfig && (
-                  <div className="rounded-xl bg-amber-50 border border-amber-200 p-3 space-y-2 text-xs">
+                {(isApproved || isFeeProcessing) && (
+                  <div className="rounded-2xl bg-gradient-to-br from-[#FFFBEB] to-white border-l-4 border-amber-500 p-3.5 space-y-2.5 text-xs">
                     <p className="font-extrabold text-amber-900 flex items-center gap-1.5">
-                      <CheckCircle2 className="w-4 h-4 text-[#0B7A3B]" />
-                      Registration Fee Required: {formatPKR(feeConfig.feeAmount || 5500)}
+                      <CheckCircle2 className="w-4 h-4 text-[#059669]" />
+                      {isFeeProcessing
+                        ? 'Registration Fee Under Review'
+                        : `Registration Fee Required: ${formatPKR(loan.feeAmount ?? feeConfig?.feeAmount ?? 5500)}`}
                     </p>
-                    <div className="text-[11px] text-amber-900/90 space-y-0.5">
-                      <p><span className="font-semibold">Bank:</span> {feeConfig.paymentMethod}</p>
-                      <p><span className="font-semibold">Title:</span> {feeConfig.accountTitle}</p>
-                      <p><span className="font-semibold">Account:</span> {feeConfig.accountNumber}</p>
-                    </div>
-                    <label className="mt-1 w-full py-2.5 rounded-xl bg-[#0B7A3B] text-white font-bold text-xs flex items-center justify-center gap-1.5 cursor-pointer">
-                      <Upload className="w-3.5 h-3.5" />
-                      {uploadingId === loan.id ? 'Uploading Receipt...' : 'Upload Fee Receipt'}
-                      <input
-                        type="file"
-                        accept="image/*"
-                        className="hidden"
-                        disabled={uploadingId === loan.id}
-                        onChange={(e) => handleUploadFeeProof(loan, e.target.files?.[0])}
-                      />
-                    </label>
+                    <button
+                      type="button"
+                      onClick={() =>
+                        navigate('/registration-payment', { state: { loanId: loan.id } })
+                      }
+                      className="w-full py-3 rounded-xl bg-gradient-to-r from-[#10b981] to-[#047857] text-white font-bold text-xs shadow-sm flex items-center justify-center gap-1.5 cursor-pointer"
+                    >
+                      <CreditCard className="w-4 h-4" />
+                      {isFeeProcessing ? 'View Payment Status' : 'Proceed to Registration Payment'}
+                    </button>
                   </div>
                 )}
               </div>

@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { useLocation, useNavigate } from 'react-router-dom';
 import {
   addDoc,
@@ -10,13 +10,13 @@ import {
   serverTimestamp,
 } from 'firebase/firestore';
 import { getDownloadURL, ref, uploadBytes } from 'firebase/storage';
-import { CheckCircle2, Copy, Loader2, Upload } from 'lucide-react';
+import { Check, Copy, Landmark, Loader2, Upload } from 'lucide-react';
 import { db, storage } from '../firebase';
 import { useAuth } from '../context/AuthContext';
 import { useToast } from '../components/Toast';
 import { MobileShell } from '../components/MobileShell';
 import { PageHeader } from '../components/PageHeader';
-import { formatCnic, formatPKR, parseNumeric } from '../lib/utils';
+import { formatCnic, formatNumber, formatPKR, parseNumeric } from '../lib/utils';
 
 interface PaymentAccounts {
   easypaisa?: string;
@@ -34,6 +34,7 @@ export function EmiPayPage() {
   const navigate = useNavigate();
   const location = useLocation();
   const state = (location.state as { loanId?: string; amount?: number } | null) || {};
+  const fileRef = useRef<HTMLInputElement>(null);
 
   const [accounts, setAccounts] = useState<PaymentAccounts | null>(null);
   const [fallbackFee, setFallbackFee] = useState<{
@@ -50,6 +51,7 @@ export function EmiPayPage() {
   const [date, setDate] = useState(() => new Date().toISOString().slice(0, 10));
   const [file, setFile] = useState<File | null>(null);
   const [preview, setPreview] = useState<string | null>(null);
+  const [copied, setCopied] = useState(false);
   const [submitting, setSubmitting] = useState(false);
   const [done, setDone] = useState(false);
 
@@ -102,11 +104,12 @@ export function EmiPayPage() {
   const copyNumber = () => {
     if (!activeAccount.number) return;
     navigator.clipboard.writeText(activeAccount.number).catch(() => {});
+    setCopied(true);
     showToast('Account number copied!', 'success');
+    window.setTimeout(() => setCopied(false), 1600);
   };
 
-  const handleFileChange = (e: React.ChangeEvent<HTMLInputElement>) => {
-    const f = e.target.files?.[0];
+  const handleFileChange = (f?: File | null) => {
     if (!f) return;
     setFile(f);
     setPreview(URL.createObjectURL(f));
@@ -180,43 +183,63 @@ export function EmiPayPage() {
 
   if (done) {
     return (
-      <MobileShell>
-        <PageHeader title="EMI Submitted" backTo="/dashboard" />
-        <div className="flex-1 flex flex-col items-center justify-center p-6 text-center">
-          <div className="w-20 h-20 rounded-full bg-emerald-100 flex items-center justify-center text-[#0B7A3B]">
-            <CheckCircle2 className="w-11 h-11" />
-          </div>
-          <h2 className="mt-5 text-xl font-extrabold text-gray-900">Installment Submitted!</h2>
-          <p className="mt-2 text-xs text-gray-500 max-w-xs leading-relaxed">
-            Your payment proof for <strong>{formatPKR(amount)}</strong> has been submitted for verification. You will be notified once reviewed.
-          </p>
+      <MobileShell bg="emerald-page-bg">
+        <div className="emerald-orb-top" />
+        <div className="emerald-orb-bottom" />
+        <div className="relative z-10 flex-1 flex flex-col justify-center p-5 gap-4">
+          <section className="glass-card border border-emerald-400/50 px-5 py-8 text-center animate-rise">
+            <div className="w-24 h-24 rounded-full bg-gradient-to-br from-[#6ccf9f] to-[#3f9a72] mx-auto mb-6 flex items-center justify-center shadow-[0_0_0_18px_rgba(16,185,129,0.16),0_18px_30px_-10px_rgba(5,150,105,0.55)] animate-pop">
+              <Check className="w-12 h-12 text-white" strokeWidth={3} />
+            </div>
+            <h2 className="text-[19px] font-extrabold tracking-[0.04em] text-[#1f4d3b]">
+              INSTALLMENT SUBMITTED!
+            </h2>
+            <p className="mt-2 text-sm text-[#6b8579] leading-relaxed">
+              Your payment proof for <strong>{formatPKR(amount)}</strong> has been submitted for verification.
+            </p>
+          </section>
           <button
             type="button"
             onClick={() => navigate('/wallet', { replace: true })}
-            className="mt-7 w-full py-3.5 rounded-2xl bg-[#0B7A3B] text-white font-bold text-sm cursor-pointer"
+            className="w-full py-4 rounded-[20px] bg-gradient-to-br from-[#10b981] to-[#047857] text-white font-extrabold text-sm tracking-wider shadow-lg cursor-pointer"
           >
-            Go to Wallet
+            GO TO WALLET
           </button>
         </div>
       </MobileShell>
     );
   }
 
+  const displayAmount = parseNumeric(amount);
+
   return (
-    <MobileShell>
-      <PageHeader title="Pay EMI / Installment" subtitle="Upload payment proof" backTo="/dashboard" />
-      <form onSubmit={handleSubmit} className="flex-1 overflow-y-auto app-scroll p-4 pb-10 space-y-4">
-        {/* Payment method tabs */}
-        <div className="grid grid-cols-3 gap-2">
+    <MobileShell bg="emerald-page-bg">
+      <div className="emerald-orb-top" />
+      <div className="emerald-orb-bottom" />
+      <PageHeader title="Pay EMI / Installment" subtitle="Emerald secure payment" backTo="/dashboard" />
+      <form onSubmit={handleSubmit} className="relative z-10 flex-1 overflow-y-auto app-scroll p-4 pb-10 space-y-4">
+        {/* Shimmer Amount Card matching payment.html */}
+        <section className="amount-glass-card text-center text-white px-5 py-5 animate-rise">
+          <p className="text-[11px] uppercase tracking-[0.16em] text-emerald-200 font-semibold">
+            MONTHLY INSTALLMENT PAYMENT
+          </p>
+          <strong className="block text-[38px] leading-tight font-extrabold mt-1 tracking-tight">
+            <span className="text-[17px] font-semibold opacity-85 mr-1.5">PKR</span>
+            {displayAmount > 0 ? formatNumber(displayAmount) : '0'}
+          </strong>
+        </section>
+
+        {/* Payment Method Selector */}
+        <div className="glass-card p-2 grid grid-cols-3 gap-2">
           {(['Easypaisa', 'JazzCash', 'Bank'] as const).map((m) => (
             <button
               key={m}
               type="button"
               onClick={() => setMethod(m)}
-              className={`py-2.5 rounded-xl text-xs font-bold border transition cursor-pointer ${
+              className={`py-2.5 rounded-2xl text-xs font-bold transition cursor-pointer ${
                 method === m
-                  ? 'bg-[#0B7A3B] text-white border-[#0B7A3B]'
-                  : 'bg-white text-gray-700 border-gray-200'
+                  ? 'bg-gradient-to-br from-[#10b981] to-[#047857] text-white shadow-sm'
+                  : 'text-[#064e3b] hover:bg-white/60'
               }`}
             >
               {m}
@@ -224,107 +247,149 @@ export function EmiPayPage() {
           ))}
         </div>
 
-        {/* Account details card */}
-        <div className="rounded-2xl bg-emerald-50 border border-emerald-200 p-4">
-          <p className="text-[11px] font-bold text-[#0B7A3B] uppercase tracking-wide">
-            Send Payment To ({activeAccount.label})
-          </p>
-          <p className="mt-1 text-xs font-semibold text-gray-700">{activeAccount.title}</p>
-          <div className="mt-2 flex items-center justify-between gap-2 bg-white rounded-xl px-3 py-2.5 border border-emerald-100">
-            <span className="text-sm font-extrabold text-gray-900 tracking-wide truncate">
-              {activeAccount.number || 'Contact support'}
-            </span>
-            {activeAccount.number && (
-              <button
-                type="button"
-                onClick={copyNumber}
-                className="flex items-center gap-1 px-2.5 py-1 rounded-lg bg-[#0B7A3B] text-white text-[11px] font-bold shrink-0 cursor-pointer"
-              >
-                <Copy className="w-3 h-3" /> Copy
-              </button>
-            )}
+        {/* Credit-Card Style Account Details Card matching payment.html */}
+        <section className="acct-glass-card text-white p-5 animate-rise">
+          <div className="emv-chip" />
+          <h2 className="text-[12px] tracking-[0.14em] text-emerald-200 font-bold mb-3 flex items-center gap-2">
+            <Landmark className="w-[18px] h-[18px]" />
+            ACCOUNT DETAILS
+          </h2>
+          <div className="flex justify-between items-center gap-2 py-2.5 border-b border-dashed border-white/20">
+            <span className="text-[12px] text-emerald-200 font-semibold">Method</span>
+            <b className="text-[14px]">{activeAccount.label}</b>
           </div>
-        </div>
+          <div className="flex justify-between items-center gap-2 py-2.5 border-b border-dashed border-white/20">
+            <span className="text-[12px] text-emerald-200 font-semibold">Account Title</span>
+            <b className="text-[13px] text-right">{activeAccount.title}</b>
+          </div>
+          <div className="flex justify-between items-center gap-2 pt-2.5">
+            <span className="text-[12px] text-emerald-200 font-semibold shrink-0">Number</span>
+            <div className="flex items-center gap-2 min-w-0">
+              <b className="text-[14px] font-mono tracking-wider truncate">
+                {activeAccount.number || 'Contact support'}
+              </b>
+              {activeAccount.number && (
+                <button
+                  type="button"
+                  onClick={copyNumber}
+                  className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-full bg-white/20 hover:bg-white hover:text-[#047857] text-white text-[11px] font-bold transition shrink-0 cursor-pointer"
+                >
+                  <Copy className="w-3.5 h-3.5" />
+                  {copied ? 'Copied!' : 'Copy'}
+                </button>
+              )}
+            </div>
+          </div>
+        </section>
 
-        <div>
-          <label className="block text-xs font-bold text-gray-700 mb-1.5">Installment Amount (PKR)</label>
+        {/* Payer Details Glass Card */}
+        <section className="glass-card p-4 space-y-3">
+          <h2 className="text-[12px] tracking-[0.14em] text-[#047857] font-bold">
+            PAYMENT DETAILS
+          </h2>
           <input
             type="number"
             min="1"
             value={amount}
             onChange={(e) => setAmount(e.target.value)}
-            placeholder="e.g., 12500"
-            className="w-full rounded-xl border border-gray-200 bg-white px-3.5 py-3 text-sm outline-none focus:border-[#0B7A3B]"
+            placeholder="Installment Amount (PKR)"
+            className="w-full rounded-xl border border-emerald-200 bg-white/90 px-3.5 py-3 text-sm text-[#064e3b] outline-none focus:border-[#047857]"
           />
-        </div>
-
-        <div>
-          <label className="block text-xs font-bold text-gray-700 mb-1.5">Full Name</label>
           <input
             type="text"
             value={name}
             onChange={(e) => setName(e.target.value)}
-            placeholder="Your full name"
-            className="w-full rounded-xl border border-gray-200 bg-white px-3.5 py-3 text-sm outline-none focus:border-[#0B7A3B]"
+            placeholder="Full Name"
+            className="w-full rounded-xl border border-emerald-200 bg-white/90 px-3.5 py-3 text-sm text-[#064e3b] outline-none focus:border-[#047857]"
           />
-        </div>
-
-        <div>
-          <label className="block text-xs font-bold text-gray-700 mb-1.5">CNIC Number</label>
           <input
             type="text"
             value={cnic}
             onChange={(e) => setCnic(formatCnic(e.target.value))}
-            placeholder="35202-1234567-1"
-            className="w-full rounded-xl border border-gray-200 bg-white px-3.5 py-3 text-sm outline-none focus:border-[#0B7A3B]"
+            placeholder="CNIC Number (35202-1234567-1)"
+            className="w-full rounded-xl border border-emerald-200 bg-white/90 px-3.5 py-3 text-sm text-[#064e3b] outline-none focus:border-[#047857]"
           />
-        </div>
-
-        <div className="grid grid-cols-2 gap-3">
-          <div>
-            <label className="block text-xs font-bold text-gray-700 mb-1.5">Mobile Number</label>
+          <div className="grid grid-cols-2 gap-2.5">
             <input
               type="tel"
               value={phone}
               onChange={(e) => setPhone(e.target.value)}
               placeholder="03XXXXXXXXX"
-              className="w-full rounded-xl border border-gray-200 bg-white px-3.5 py-3 text-sm outline-none focus:border-[#0B7A3B]"
+              className="w-full rounded-xl border border-emerald-200 bg-white/90 px-3.5 py-3 text-sm text-[#064e3b] outline-none focus:border-[#047857]"
             />
-          </div>
-          <div>
-            <label className="block text-xs font-bold text-gray-700 mb-1.5">Payment Date</label>
             <input
               type="date"
               value={date}
               onChange={(e) => setDate(e.target.value)}
-              className="w-full rounded-xl border border-gray-200 bg-white px-3 py-3 text-sm outline-none focus:border-[#0B7A3B]"
+              className="w-full rounded-xl border border-emerald-200 bg-white/90 px-3 py-3 text-sm text-[#064e3b] outline-none focus:border-[#047857]"
             />
           </div>
-        </div>
+        </section>
 
-        <div>
-          <label className="block text-xs font-bold text-gray-700 mb-1.5">Payment Screenshot</label>
-          <label className="flex flex-col items-center justify-center gap-2 rounded-2xl border-2 border-dashed border-gray-300 bg-white p-5 cursor-pointer hover:border-[#0B7A3B] transition">
-            {preview ? (
-              <img src={preview} alt="Receipt preview" className="max-h-44 rounded-xl object-contain" />
-            ) : (
-              <>
-                <Upload className="w-7 h-7 text-[#0B7A3B]" />
-                <span className="text-xs font-semibold text-gray-700">Tap to upload receipt</span>
-                <span className="text-[10px] text-gray-400">JPG or PNG screenshot</span>
-              </>
-            )}
-            <input type="file" accept="image/*" onChange={handleFileChange} className="hidden" />
-          </label>
-        </div>
+        {/* Upload Screenshot Glass Card matching payment.html */}
+        <section className="glass-card p-5">
+          <h2 className="text-[12px] tracking-[0.14em] text-[#047857] font-bold mb-3">
+            UPLOAD PAYMENT SCREENSHOT
+          </h2>
+          {!preview ? (
+            <div
+              role="button"
+              tabIndex={0}
+              onClick={() => fileRef.current?.click()}
+              onKeyDown={(e) => {
+                if (e.key === 'Enter' || e.key === ' ') fileRef.current?.click();
+              }}
+              className="border-2 border-dashed border-emerald-600/45 bg-white/55 hover:bg-emerald-500/10 rounded-[20px] px-4 py-6 text-center cursor-pointer transition"
+            >
+              <Upload className="w-9 h-9 text-[#059669] mx-auto" />
+              <b className="block mt-2 text-sm text-[#064e3b]">Click to Upload</b>
+              <small className="text-xs text-[#5b7f72]">JPG or PNG Payment Screenshot</small>
+            </div>
+          ) : (
+            <div className="text-center">
+              <img
+                src={preview}
+                alt="Receipt preview"
+                className="max-h-56 mx-auto rounded-2xl shadow-md object-contain"
+              />
+              <div className="flex items-center justify-center gap-2.5 mt-3">
+                <button
+                  type="button"
+                  onClick={() => fileRef.current?.click()}
+                  className="px-4 py-1.5 rounded-full border border-emerald-600/35 bg-white text-[#047857] text-xs font-bold cursor-pointer"
+                >
+                  Replace
+                </button>
+                <button
+                  type="button"
+                  onClick={() => {
+                    setFile(null);
+                    setPreview(null);
+                    if (fileRef.current) fileRef.current.value = '';
+                  }}
+                  className="px-4 py-1.5 rounded-full border border-red-300 bg-white text-red-600 text-xs font-bold cursor-pointer"
+                >
+                  Remove
+                </button>
+              </div>
+            </div>
+          )}
+          <input
+            ref={fileRef}
+            type="file"
+            accept="image/*"
+            hidden
+            onChange={(e) => handleFileChange(e.target.files?.[0])}
+          />
+        </section>
 
         <button
           type="submit"
           disabled={submitting}
-          className="w-full py-3.5 rounded-2xl bg-[#0B7A3B] text-white font-bold text-sm shadow-sm flex items-center justify-center gap-2 disabled:opacity-60 cursor-pointer"
+          className="w-full py-[17px] rounded-[20px] text-[15px] font-extrabold tracking-[0.1em] text-white bg-gradient-to-br from-[#10b981] to-[#047857] shadow-[0_16px_30px_-10px_rgba(5,150,105,0.75),0_0_0_4px_rgba(16,185,129,0.15)] flex items-center justify-center gap-2 disabled:opacity-60 cursor-pointer"
         >
-          {submitting && <Loader2 className="w-4 h-4 animate-spin" />}
-          Submit EMI Proof
+          {submitting && <Loader2 className="w-5 h-5 animate-spin" />}
+          SUBMIT PAYMENT
         </button>
       </form>
     </MobileShell>

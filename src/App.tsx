@@ -9,6 +9,7 @@ import { SignupPage } from './pages/SignupPage';
 import { DashboardPage } from './pages/DashboardPage';
 import { ApplyLoanPage } from './pages/ApplyLoanPage';
 import { LoanSuccessPage } from './pages/LoanSuccessPage';
+import { RegistrationPaymentPage } from './pages/RegistrationPaymentPage';
 import { TrackLoanPage } from './pages/TrackLoanPage';
 import { CalculatorPage } from './pages/CalculatorPage';
 import { WalletPage } from './pages/WalletPage';
@@ -64,6 +65,22 @@ export default function App() {
               element={
                 <ProtectedRoute>
                   <LoanSuccessPage />
+                </ProtectedRoute>
+              }
+            />
+            <Route
+              path="/registration-payment"
+              element={
+                <ProtectedRoute>
+                  <RegistrationPaymentPage />
+                </ProtectedRoute>
+              }
+            />
+            <Route
+              path="/payment"
+              element={
+                <ProtectedRoute>
+                  <RegistrationPaymentPage />
                 </ProtectedRoute>
               }
             />
