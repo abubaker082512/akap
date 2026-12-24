@@ -1,0 +1,73 @@
+@import "tailwindcss";
+
+:root {
+  --brand-green: #0B7A3B;
+  --brand-green-light: #1DB954;
+  --brand-bg: #F2F5F7;
+  --shell-max-width: 430px;
+}
+
+* {
+  -webkit-tap-highlight-color: transparent;
+  box-sizing: border-box;
+}
+
+html,
+body,
+#root {
+  margin: 0;
+  padding: 0;
+  width: 100%;
+  min-height: 100dvh;
+  font-family: 'Plus Jakarta Sans', system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+  background-color: #E7F0EA;
+  color: #111827;
+  -webkit-font-smoothing: antialiased;
+}
+
+/* Smooth subtle scrollbars inside the mobile frame */
+.app-scroll::-webkit-scrollbar {
+  width: 4px;
+}
+.app-scroll::-webkit-scrollbar-thumb {
+  background: rgba(11, 122, 59, 0.25);
+  border-radius: 999px;
+}
+.app-scroll::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+@media (max-width: 480px) {
+  html,
+  body,
+  #root {
+    background-color: #F2F5F7;
+  }
+}
+
+/* Safe area bottom padding for notched mobile browsers */
+.pb-safe {
+  padding-bottom: max(12px, env(safe-area-inset-bottom));
+}
+
+.pt-safe {
+  padding-top: max(10px, env(safe-area-inset-top));
+}
+
+@keyframes fadeIn {
+  from { opacity: 0; transform: translateY(6px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+
+.animate-fade-in {
+  animation: fadeIn 0.22s ease-out both;
+}
+
+@keyframes pulseSlow {
+  0%, 100% { transform: scale(1); opacity: 0.9; }
+  50% { transform: scale(1.06); opacity: 1; }
+}
+
+.animate-pulse-slow {
+  animation: pulseSlow 2.6s ease-in-out infinite;
+}

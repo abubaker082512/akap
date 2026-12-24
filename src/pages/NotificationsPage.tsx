@@ -1,0 +1,106 @@
+import { useEffect, useMemo, useState } from 'react';
+import { collection, limit, onSnapshot, query, where } from 'firebase/firestore';
+import { Bell, Loader2 } from 'lucide-react';
+import { db } from '../firebase';
+import { useAuth } from '../context/AuthContext';
+import { MobileShell } from '../components/MobileShell';
+import { PageHeader } from '../components/PageHeader';
+import { formatDateTime, toMillis } from '../lib/utils';
+import type { FirestoreTime } from '../types';
+
+interface NotifDoc {
+  id: string;
+  title?: string;
+  body?: string;
+  message?: string;
+  type?: string;
+  time?: FirestoreTime;
+  createdAt?: FirestoreTime;
+}
+
+export function NotificationsPage() {
+  const { user } = useAuth();
+  const [personal, setPersonal] = useState<NotifDoc[]>([]);
+  const [globals, setGlobals] = useState<NotifDoc[]>([]);
+  const [loading, setLoading] = useState(true);
+
+  useEffect(() => {
+    if (!user) return;
+    const u1 = onSnapshot(
+      query(collection(db, 'notifications'), where('uid', '==', user.uid), limit(50)),
+      (snap) => {
+        setPersonal(snap.docs.map((d) => ({ id: d.id, ...(d.data() as Omit<NotifDoc, 'id'>) })));
+        setLoading(false);
+      },
+      () => setLoading(false)
+    );
+    const u2 = onSnapshot(
+      query(collection(db, 'notifications'), where('type', '==', 'global'), limit(25)),
+      (snap) => {
+        setGlobals(snap.docs.map((d) => ({ id: d.id, ...(d.data() as Omit<NotifDoc, 'id'>) })));
+      },
+      () => {}
+    );
+    return () => {
+      u1();
+      u2();
+    };
+  }, [user]);
+
+  const items = useMemo(() => {
+    const map = new Map<string, NotifDoc>();
+    [...personal, ...globals].forEach((n) => map.set(n.id, n));
+    return Array.from(map.values()).sort(
+      (a, b) => toMillis(b.time || b.createdAt) - toMillis(a.time || a.createdAt)
+    );
+  }, [personal, globals]);
+
+  useEffect(() => {
+    const newest = items.reduce(
+      (max, n) => Math.max(max, toMillis(n.time || n.createdAt)),
+      Date.now()
+    );
+    localStorage.setItem('akhuwat_last_notif_ms', String(newest));
+  }, [items]);
+
+  return (
+    <MobileShell>
+      <PageHeader title="Notifications" subtitle="Loan & account updates" backTo="/dashboard" />
+      <div className="flex-1 overflow-y-auto app-scroll p-3.5 pb-10 space-y-2.5">
+        {loading ? (
+          <div className="py-16 flex justify-center">
+            <Loader2 className="w-7 h-7 animate-spin text-[#0B7A3B]" />
+          </div>
+        ) : items.length === 0 ? (
+          <div className="bg-white rounded-2xl p-8 text-center border border-gray-100 mt-4">
+            <Bell className="w-10 h-10 text-gray-300 mx-auto" />
+            <p className="mt-2 text-xs font-bold text-gray-700">You&apos;re all caught up</p>
+            <p className="text-[11px] text-gray-400 mt-0.5">No notifications right now.</p>
+          </div>
+        ) : (
+          items.map((n) => (
+            <div
+              key={n.id}
+              className="bg-white rounded-2xl p-4 border border-gray-100 shadow-xs flex gap-3"
+            >
+              <div className="w-9 h-9 rounded-xl bg-emerald-50 text-[#0B7A3B] flex items-center justify-center shrink-0 mt-0.5">
+                <Bell className="w-4 h-4" />
+              </div>
+              <div className="flex-1 min-w-0">
+                <p className="text-xs font-extrabold text-gray-900">
+                  {n.title || 'Akhuwat Notification'}
+                </p>
+                <p className="mt-1 text-xs text-gray-600 leading-relaxed whitespace-pre-wrap">
+                  {n.body || n.message || ''}
+                </p>
+                <p className="mt-1.5 text-[10px] text-gray-400">
+                  {formatDateTime(n.time || n.createdAt)}
+                </p>
+              </div>
+            </div>
+          ))
+        )}
+      </div>
+    </MobileShell>
+  );
+}
