@@ -1,12 +1,12 @@
-import { useEffect, useState } from 'react';
-import { Bell, BellOff, Loader2 } from 'lucide-react';
+import { useEffect, useMemo, useState } from 'react';
+import { Bell, BellOff, CheckCircle2, Loader2 } from 'lucide-react';
 import { collection, limit, onSnapshot, query, where } from 'firebase/firestore';
-import { useMemo } from 'react';
 import { db } from '../firebase';
 import { useAuth } from '../context/AuthContext';
 import { MobileShell } from '../components/MobileShell';
 import { PageHeader } from '../components/PageHeader';
 import { formatDateTime, toMillis } from '../lib/utils';
+import { syncWebPushSubscription } from '../lib/webPush';
 import type { FirestoreTime } from '../types';
 
 interface NotifDoc {
@@ -28,6 +28,12 @@ export function NotificationsPage() {
     if (typeof window === 'undefined' || !('Notification' in window)) return 'unsupported';
     return Notification.permission;
   });
+  const [pushReady, setPushReady] = useState(false);
+
+  useEffect(() => {
+    if (!user || perm !== 'granted') return;
+    syncWebPushSubscription(user.uid).then((r) => setPushReady(r.ok));
+  }, [user, perm]);
 
   useEffect(() => {
     if (!user) return;
@@ -70,19 +76,25 @@ export function NotificationsPage() {
   }, [items]);
 
   const requestAlerts = async () => {
-    if (typeof window === 'undefined' || !('Notification' in window)) return;
-    try {
-      const res = await Notification.requestPermission();
-      setPerm(res);
-    } catch {
-      // ignore
-    }
+    if (!user || typeof window === 'undefined' || !('Notification' in window)) return;
+    const res = await syncWebPushSubscription(user.uid, { requestPermission: true });
+    setPerm(Notification.permission);
+    setPushReady(res.ok);
   };
 
   return (
     <MobileShell>
       <PageHeader title="Notifications" subtitle="Loan & account updates" backTo="/dashboard" />
       <div className="flex-1 overflow-y-auto app-scroll p-3.5 pb-10 space-y-2.5">
+        {perm === 'granted' && pushReady && (
+          <div className="bg-emerald-50 border border-emerald-200 rounded-2xl px-3.5 py-2.5 flex items-center gap-2 text-emerald-900">
+            <CheckCircle2 className="w-4 h-4 shrink-0 text-[#0B7A3B]" />
+            <p className="text-[11px] font-bold">
+              Background push alerts active — you&apos;ll be notified even when the app is closed.
+            </p>
+          </div>
+        )}
+
         {perm === 'default' && (
           <div className="bg-[#e6f5ee] border border-[#bfe0d1] rounded-2xl p-3.5 flex items-center gap-3">
             <div className="w-9 h-9 rounded-xl bg-white text-[#0B7A3B] flex items-center justify-center shrink-0">

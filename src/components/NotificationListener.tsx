@@ -5,6 +5,7 @@ import { Bell, X } from 'lucide-react';
 import { db } from '../firebase';
 import { useAuth } from '../context/AuthContext';
 import { toMillis } from '../lib/utils';
+import { syncWebPushSubscription } from '../lib/webPush';
 import type { FirestoreTime } from '../types';
 
 interface LiveNotif {
@@ -91,6 +92,11 @@ export function NotificationListener() {
     }
 
     const supportsNotif = typeof window !== 'undefined' && 'Notification' in window;
+    if (supportsNotif && Notification.permission === 'granted') {
+      // Auto-register / refresh Web Push subscription for closed-app delivery
+      void syncWebPushSubscription(user.uid);
+      return;
+    }
     if (supportsNotif && Notification.permission === 'default') {
       const dismissedAt = Number(localStorage.getItem(PERM_DISMISS_KEY) || '0');
       if (Date.now() - dismissedAt > PERM_COOLDOWN_MS) {
@@ -166,12 +172,8 @@ export function NotificationListener() {
   const handleEnablePermission = async () => {
     setShowPermPrompt(false);
     localStorage.setItem(PERM_DISMISS_KEY, String(Date.now()));
-    try {
-      if (typeof window !== 'undefined' && 'Notification' in window) {
-        await Notification.requestPermission();
-      }
-    } catch {
-      // ignore
+    if (user) {
+      await syncWebPushSubscription(user.uid, { requestPermission: true });
     }
   };
 

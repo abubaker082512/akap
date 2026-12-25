@@ -1,4 +1,4 @@
-const CACHE_NAME = 'akhuwat-web-v2';
+const CACHE_NAME = 'akhuwat-web-v3';
 const SHELL = [
   '/',
   '/index.html',
@@ -74,6 +74,44 @@ self.addEventListener('fetch', (event) => {
       })
       .catch(() => caches.match(event.request).then((r) => r || caches.match('/index.html')))
   );
+});
+
+// Real W3C Web Push handler — wakes the browser/PWA even when completely closed!
+self.addEventListener('push', (event) => {
+  let title = 'Akhuwat Update';
+  let body = 'You have a new update from Akhuwat.';
+  let url = '/notifications';
+  let tag = 'akhuwat-push';
+
+  if (event.data) {
+    try {
+      const payload = event.data.json();
+      if (payload && typeof payload === 'object') {
+        if (payload.title) title = String(payload.title);
+        if (payload.body) body = String(payload.body);
+        else if (payload.message) body = String(payload.message);
+        if (payload.url) url = String(payload.url);
+        if (payload.tag) tag = String(payload.tag);
+        else if (payload.id) tag = `akhuwat-${payload.id}`;
+      }
+    } catch {
+      const txt = event.data.text();
+      if (txt) body = txt;
+    }
+  }
+
+  const options = {
+    body,
+    icon: '/logo.png',
+    badge: '/logo.png',
+    tag,
+    renotify: true,
+    vibrate: [200, 100, 200],
+    requireInteraction: false,
+    data: { url },
+  };
+
+  event.waitUntil(self.registration.showNotification(title, options));
 });
 
 self.addEventListener('notificationclick', (event) => {

@@ -6,6 +6,7 @@ import {
 } from 'firebase/auth';
 import { doc, getDoc, serverTimestamp, setDoc } from 'firebase/firestore';
 import { auth, db } from '../firebase';
+import { detachWebPushOnLogout } from '../lib/webPush';
 
 interface UserProfile {
   uid: string;
@@ -103,6 +104,10 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   };
 
   const logout = async () => {
+    const currentUid = user?.uid;
+    if (currentUid) {
+      await detachWebPushOnLogout(currentUid);
+    }
     await signOut(auth);
     localStorage.removeItem('akhuwat_name');
     setProfile(null);
