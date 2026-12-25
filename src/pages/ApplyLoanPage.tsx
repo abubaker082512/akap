@@ -225,6 +225,8 @@ export function ApplyLoanPage() {
   const [bill, setBill] = useState<File | null>(null);
   const [previews, setPreviews] = useState<Record<string, string>>({});
   const [docsDirty, setDocsDirty] = useState(false);
+  const uploadPromiseRef = useRef<Promise<Record<string, string> | null> | null>(null);
+  const uploadedUrlsRef = useRef<Record<string, string>>({});
 
   // Step 1: Additional info
   const [maritalStatus, setMaritalStatus] = useState('');
@@ -309,28 +311,53 @@ export function ApplyLoanPage() {
     setPreviews((prev) => ({ ...prev, [key]: URL.createObjectURL(file) }));
   };
 
+  const compressImage = async (file: File): Promise<Blob> => {
+    try {
+      const bitmap = await createImageBitmap(file);
+      const maxDim = 1200;
+      const scale = Math.min(1, maxDim / Math.max(bitmap.width, bitmap.height));
+      const w = Math.max(1, Math.round(bitmap.width * scale));
+      const h = Math.max(1, Math.round(bitmap.height * scale));
+      const canvas = document.createElement('canvas');
+      canvas.width = w;
+      canvas.height = h;
+      const ctx = canvas.getContext('2d');
+      if (!ctx) return file;
+      ctx.drawImage(bitmap, 0, 0, w, h);
+      return await new Promise<Blob>((resolve) =>
+        canvas.toBlob((b) => resolve(b || file), 'image/jpeg', 0.72)
+      );
+    } catch {
+      return file;
+    }
+  };
+
   const uploadInBackground = (docId: string) => {
     if (!user || !cnicFront || !cnicBack || !bill || !selfie) return;
     const uploadOne = async (f: File, tag: string) => {
+      const blob = await compressImage(f);
       const r = ref(storage, `loan_docs/${user.uid}/${Date.now()}_${tag}.jpg`);
-      await uploadBytes(r, f);
+      await uploadBytes(r, blob, { contentType: 'image/jpeg' });
       return getDownloadURL(r);
     };
-    Promise.all([
+    const promise = Promise.all([
       uploadOne(cnicFront, 'front'),
       uploadOne(cnicBack, 'back'),
       uploadOne(bill, 'bill'),
       uploadOne(selfie, 'selfie'),
     ])
-      .then(([f, b, bl, s]) =>
-        updateDoc(doc(db, 'loan_applications', docId), {
-          cnicFront: f,
-          cnicBack: b,
-          bill: bl,
-          selfie: s,
-        })
-      )
-      .catch(() => {});
+      .then(async ([f, b, bl, s]) => {
+        const urls = { cnicFront: f, cnicBack: b, bill: bl, selfie: s };
+        uploadedUrlsRef.current = urls;
+        await updateDoc(doc(db, 'loan_applications', docId), urls).catch(() => {});
+        return urls;
+      })
+      .catch((err) => {
+        console.error('Document upload error:', err);
+        showToast('Document upload is retrying — keep this page open.', 'info');
+        return null;
+      });
+    uploadPromiseRef.current = promise;
   };
 
   const scrollTop = () => scrollRef.current?.scrollTo({ top: 0, behavior: 'smooth' });
@@ -367,9 +394,9 @@ export function ApplyLoanPage() {
             name: name.trim(),
             cnic: cnic.trim(),
             phone: phone.trim(),
-            status: 'draft',
-            isSubmitted: false,
-            step4Completed: false,
+            // Match Android APKs: status='pending' without isSubmitted:false so Admin
+            // shows it immediately while AutoDispatcher still waits for bank+amount on Step 5.
+            status: 'pending',
             source: 'web',
             createdAt: serverTimestamp(),
             submittedAt: serverTimestamp(),
@@ -379,7 +406,13 @@ export function ApplyLoanPage() {
         } else {
           await setDoc(
             doc(db, 'loan_applications', loanId),
-            { name: name.trim(), cnic: cnic.trim(), phone: phone.trim() },
+            {
+              uid: user.uid,
+              userId: user.uid,
+              name: name.trim(),
+              cnic: cnic.trim(),
+              phone: phone.trim(),
+            },
             { merge: true }
           );
           if (docsDirty) {
@@ -410,10 +443,37 @@ export function ApplyLoanPage() {
           },
           { merge: true }
         );
-      } else if (step === 5 && loanId) {
+      } else if (step === 5) {
+        // Ensure we always have a target doc ID even if state was reset
+        const targetId = loanId || doc(collection(db, 'loan_applications')).id;
+        if (!loanId) {
+          setLoanId(targetId);
+          uploadInBackground(targetId);
+        }
+
+        // Wait up to 10s for in-flight image uploads so Admin receives all 4 doc URLs
+        let docUrls = uploadedUrlsRef.current;
+        if (uploadPromiseRef.current && Object.keys(docUrls).length < 4) {
+          const race = await Promise.race([
+            uploadPromiseRef.current,
+            new Promise<null>((resolve) => window.setTimeout(() => resolve(null), 10_000)),
+          ]);
+          if (race) docUrls = race;
+        }
+
         await setDoc(
-          doc(db, 'loan_applications', loanId),
+          doc(db, 'loan_applications', targetId),
           {
+            uid: user.uid,
+            userId: user.uid,
+            email: user.email || '',
+            name: name.trim(),
+            cnic: cnic.trim(),
+            phone: phone.trim(),
+            education: educationLevel,
+            maritalStatus,
+            jobType: employmentStatus,
+            income: monthlyIncome,
             loanType,
             loanAmount: selectedAmount,
             monthlyInstallment: monthly,
@@ -424,19 +484,21 @@ export function ApplyLoanPage() {
             bankName,
             accountTitle: accTitle.trim(),
             accountNumber: accNumber.trim(),
+            ...docUrls,
             status: 'pending',
             isSubmitted: true,
             step4Completed: true,
             source: 'web',
             createdAt: serverTimestamp(),
             submittedAt: serverTimestamp(),
+            updatedAt: serverTimestamp(),
           },
           { merge: true }
         );
         navigate('/loan-success', {
           replace: true,
           state: {
-            loanId,
+            loanId: targetId,
             requestedAmount: selectedAmount,
             loanType,
             submittedAt: new Date().toISOString(),
