@@ -367,7 +367,10 @@ export function ApplyLoanPage() {
             name: name.trim(),
             cnic: cnic.trim(),
             phone: phone.trim(),
-            status: 'pending',
+            status: 'draft',
+            isSubmitted: false,
+            step4Completed: false,
+            source: 'web',
             createdAt: serverTimestamp(),
             submittedAt: serverTimestamp(),
           });
@@ -424,6 +427,8 @@ export function ApplyLoanPage() {
             status: 'pending',
             isSubmitted: true,
             step4Completed: true,
+            source: 'web',
+            createdAt: serverTimestamp(),
             submittedAt: serverTimestamp(),
           },
           { merge: true }

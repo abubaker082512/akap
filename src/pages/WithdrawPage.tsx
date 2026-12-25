@@ -90,7 +90,7 @@ const METHOD_STYLE: Record<
 };
 
 export function WithdrawPage() {
-  const { user } = useAuth();
+  const { user, profile } = useAuth();
   const { showToast } = useToast();
   const navigate = useNavigate();
   const location = useLocation();
@@ -147,6 +147,8 @@ export function WithdrawPage() {
         const reqRef = doc(collection(db, 'withdraw_requests'));
         tx.set(reqRef, {
           uid: user.uid,
+          name: profile?.name || user.displayName || accountTitle.trim(),
+          phone: profile?.phone || accountNumber.trim(),
           email: user.email || '',
           amount,
           method: selectedMethod,
@@ -156,6 +158,7 @@ export function WithdrawPage() {
           status: 'Pending',
           referenceNumber: refNo,
           transactionId: txnId,
+          source: 'web',
           timestamp: serverTimestamp(),
           createdAt: serverTimestamp(),
         });

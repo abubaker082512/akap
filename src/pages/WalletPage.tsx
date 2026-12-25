@@ -119,31 +119,21 @@ export function WalletPage() {
               </div>
             </div>
 
-            {/* DYNAMIC FULL-WIDTH ACTION CARD matching wallet_screen.dart */}
+            {/* SINGLE FULL-WIDTH DYNAMIC ACTION CARD (Screenshot 5) */}
             {available > 0 ? (
-              <div className="grid grid-cols-2 gap-3">
-                <button
-                  type="button"
-                  onClick={() => navigate('/withdraw', { state: { amount: available } })}
-                  className="bg-white rounded-2xl py-4 px-3 border border-[#0B7A3B]/20 shadow-[0_4px_10px_rgba(0,0,0,0.03)] flex flex-col items-center gap-2 active:scale-[0.98] transition cursor-pointer"
-                >
-                  <Wallet className="w-7 h-7 text-[#0B7A3B]" />
-                  <span className="text-[13px] font-bold text-[#0B7A3B]">Withdraw Balance</span>
-                </button>
-                <button
-                  type="button"
-                  onClick={() => navigate('/transfer')}
-                  className="bg-white rounded-2xl py-4 px-3 border border-[#0B7A3B]/20 shadow-[0_4px_10px_rgba(0,0,0,0.03)] flex flex-col items-center gap-2 active:scale-[0.98] transition cursor-pointer"
-                >
-                  <CreditCard className="w-7 h-7 text-[#0B7A3B]" />
-                  <span className="text-[13px] font-bold text-[#0B7A3B]">Transfer Amount</span>
-                </button>
-              </div>
+              <button
+                type="button"
+                onClick={() => navigate('/withdraw', { state: { amount: available } })}
+                className="w-full bg-white rounded-2xl py-5 px-4 border border-[#0B7A3B]/20 shadow-[0_4px_10px_rgba(0,0,0,0.03)] flex flex-col items-center gap-2 active:scale-[0.98] transition cursor-pointer"
+              >
+                <Wallet className="w-7 h-7 text-[#0B7A3B]" />
+                <span className="text-[14px] font-bold text-[#0B7A3B]">Withdraw Balance</span>
+              </button>
             ) : (
               <button
                 type="button"
                 onClick={() => navigate('/repayment')}
-                className="w-full bg-white rounded-2xl py-4 border border-[#CD9933]/25 shadow-[0_4px_10px_rgba(0,0,0,0.03)] flex flex-col items-center gap-2 active:scale-[0.98] transition cursor-pointer"
+                className="w-full bg-white rounded-2xl py-5 border border-[#CD9933]/25 shadow-[0_4px_10px_rgba(0,0,0,0.03)] flex flex-col items-center gap-2 active:scale-[0.98] transition cursor-pointer"
               >
                 <CreditCard className="w-7 h-7 text-[#CD9933]" />
                 <span className="text-[14px] font-bold text-[#CD9933]">
