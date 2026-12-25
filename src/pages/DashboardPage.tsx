@@ -50,24 +50,46 @@ export function DashboardPage() {
       () => {}
     );
 
-    const lastSeenMs = Number(localStorage.getItem('akhuwat_last_notif_ms') || '0');
-    const notifQ = query(
-      collection(db, 'notifications'),
-      where('uid', '==', user.uid),
-      limit(10)
-    );
+    const checkLatest = (docs: Array<{ data: () => Record<string, unknown> }>) => {
+      const lastSeen = Number(localStorage.getItem('akhuwat_last_notif_ms') || '0');
+      const newest = docs.reduce((max, d) => {
+        const raw = d.data();
+        return Math.max(max, toMillis((raw?.time || raw?.createdAt) as never));
+      }, 0);
+      if (newest > lastSeen) setHasUnreadNotif(true);
+    };
+
+    let personalDocs: Array<{ data: () => Record<string, unknown> }> = [];
+    let globalDocs: Array<{ data: () => Record<string, unknown> }> = [];
+
     const notifUnsub = onSnapshot(
-      notifQ,
+      query(collection(db, 'notifications'), where('uid', '==', user.uid), limit(15)),
       (snap) => {
-        const newest = snap.docs.reduce((max, d) => Math.max(max, toMillis(d.data()?.time)), 0);
-        setHasUnreadNotif(newest > lastSeenMs);
+        personalDocs = snap.docs;
+        checkLatest([...personalDocs, ...globalDocs]);
+      },
+      () => {}
+    );
+    const globalNotifUnsub = onSnapshot(
+      query(collection(db, 'notifications'), where('type', '==', 'global'), limit(15)),
+      (snap) => {
+        globalDocs = snap.docs;
+        checkLatest([...personalDocs, ...globalDocs]);
       },
       () => {}
     );
 
+    const onUnread = () => setHasUnreadNotif(true);
+    const onRead = () => setHasUnreadNotif(false);
+    window.addEventListener('akhuwat-unread-notif', onUnread);
+    window.addEventListener('akhuwat-notif-read', onRead);
+
     return () => {
       chatUnsub();
       notifUnsub();
+      globalNotifUnsub();
+      window.removeEventListener('akhuwat-unread-notif', onUnread);
+      window.removeEventListener('akhuwat-notif-read', onRead);
     };
   }, [user]);
 

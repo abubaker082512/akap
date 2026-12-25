@@ -78,14 +78,22 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   };
 
   useEffect(() => {
-    const unsub = onAuthStateChanged(auth, async (u) => {
+    const unsub = onAuthStateChanged(auth, (u) => {
       setUser(u);
       if (u) {
-        await loadUserProfile(u);
+        const fallback: UserProfile = {
+          uid: u.uid,
+          name: u.displayName || localStorage.getItem('akhuwat_name') || 'User',
+          email: u.email || '',
+          photoURL: u.photoURL || undefined,
+        };
+        setProfile(fallback);
+        setLoading(false);
+        void loadUserProfile(u);
       } else {
         setProfile(null);
+        setLoading(false);
       }
-      setLoading(false);
     });
     return () => unsub();
   }, []);

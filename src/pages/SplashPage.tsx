@@ -11,7 +11,7 @@ export function SplashPage() {
     if (loading) return;
     const t = window.setTimeout(() => {
       navigate(user ? '/dashboard' : '/login', { replace: true });
-    }, 1400);
+    }, 150);
     return () => window.clearTimeout(t);
   }, [user, loading, navigate]);
 

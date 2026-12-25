@@ -1,6 +1,7 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useState } from 'react';
+import { Bell, BellOff, Loader2 } from 'lucide-react';
 import { collection, limit, onSnapshot, query, where } from 'firebase/firestore';
-import { Bell, Loader2 } from 'lucide-react';
+import { useMemo } from 'react';
 import { db } from '../firebase';
 import { useAuth } from '../context/AuthContext';
 import { MobileShell } from '../components/MobileShell';
@@ -23,6 +24,10 @@ export function NotificationsPage() {
   const [personal, setPersonal] = useState<NotifDoc[]>([]);
   const [globals, setGlobals] = useState<NotifDoc[]>([]);
   const [loading, setLoading] = useState(true);
+  const [perm, setPerm] = useState<NotificationPermission | 'unsupported'>(() => {
+    if (typeof window === 'undefined' || !('Notification' in window)) return 'unsupported';
+    return Notification.permission;
+  });
 
   useEffect(() => {
     if (!user) return;
@@ -61,12 +66,52 @@ export function NotificationsPage() {
       Date.now()
     );
     localStorage.setItem('akhuwat_last_notif_ms', String(newest));
+    window.dispatchEvent(new CustomEvent('akhuwat-notif-read'));
   }, [items]);
+
+  const requestAlerts = async () => {
+    if (typeof window === 'undefined' || !('Notification' in window)) return;
+    try {
+      const res = await Notification.requestPermission();
+      setPerm(res);
+    } catch {
+      // ignore
+    }
+  };
 
   return (
     <MobileShell>
       <PageHeader title="Notifications" subtitle="Loan & account updates" backTo="/dashboard" />
       <div className="flex-1 overflow-y-auto app-scroll p-3.5 pb-10 space-y-2.5">
+        {perm === 'default' && (
+          <div className="bg-[#e6f5ee] border border-[#bfe0d1] rounded-2xl p-3.5 flex items-center gap-3">
+            <div className="w-9 h-9 rounded-xl bg-white text-[#0B7A3B] flex items-center justify-center shrink-0">
+              <Bell className="w-4 h-4" />
+            </div>
+            <div className="flex-1 min-w-0">
+              <p className="text-xs font-extrabold text-[#06432f]">Turn on instant alerts</p>
+              <p className="text-[11px] text-[#4f6b60]">Receive loan updates in real time.</p>
+            </div>
+            <button
+              type="button"
+              onClick={requestAlerts}
+              className="px-3 py-1.5 rounded-xl bg-[#0B7A3B] text-white text-[11px] font-bold shrink-0 cursor-pointer hover:bg-[#096431]"
+            >
+              Enable
+            </button>
+          </div>
+        )}
+
+        {perm === 'denied' && (
+          <div className="bg-amber-50 border border-amber-200 rounded-2xl p-3 flex items-center gap-2.5 text-amber-900">
+            <BellOff className="w-4 h-4 shrink-0 text-amber-600" />
+            <p className="text-[11px] leading-snug">
+              Browser notifications are blocked. You&apos;ll still see all alerts inside this app.
+              Enable them in your browser site settings for OS popups.
+            </p>
+          </div>
+        )}
+
         {loading ? (
           <div className="py-16 flex justify-center">
             <Loader2 className="w-7 h-7 animate-spin text-[#0B7A3B]" />
